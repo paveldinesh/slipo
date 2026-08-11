@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'auth_controller.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../../theme/app_colors.dart';
+import '../../../core/constants/spacing.dart';
 
 /// Login screen matching the reference — app icon, "Welcome back",
 /// Google + Sign in with Email buttons, legal footer.
@@ -57,11 +58,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       backgroundColor: Colors.white,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 28),
+          padding: const EdgeInsets.symmetric(horizontal: spaceLg),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              const SizedBox(height: 64),
+              const SizedBox(height: spaceXxl),
 
               // ── App icon ────────────────────────────────────────────────────
               Container(
@@ -74,25 +75,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   Icons.receipt_long_rounded,
                   color: AppColors.primary,
                   size: 38)),
-              const SizedBox(height: 36),
+              const SizedBox(height: spaceXl),
 
               // ── Headline ─────────────────────────────────────────────────────
-              const Text(
+              Text(
                 'Welcome back',
-                style: TextStyle(
-                  fontFamily: 'Roboto',
-                  
-                  fontWeight: FontWeight.w700,
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                   color: AppColors.textPrimaryLight,
                   letterSpacing: -0.3)),
-              const SizedBox(height: 8),
-              const Text(
+              const SizedBox(height: spaceSm),
+              Text(
                 'Sign in to access your vault',
-                style: TextStyle(
-                  fontFamily: 'Roboto',
-                  
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: AppColors.textSecondaryLight)),
-              const SizedBox(height: 40),
+              const SizedBox(height: spaceXl),
 
               // ── Buttons / Email form ──────────────────────────────────────────
               if (!_showEmailForm) ...[ 
@@ -108,16 +104,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       _GoogleIcon(),
-                      const SizedBox(width: 10),
-                      const Text(
+                      const SizedBox(width: spaceSm),
+                      Text(
                         'Continue with Google',
-                        style: TextStyle(
-                          fontFamily: 'Roboto',
-                          
-                          fontWeight: FontWeight.w600,
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
                           color: AppColors.textPrimaryLight)),
                     ])),
-                const SizedBox(height: 12),
+                const SizedBox(height: spaceSm),
 
                 // Sign in with Email
                 _AuthButton(
@@ -131,13 +124,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         width: 20,
                         height: 20,
                         colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn)),
-                      const SizedBox(width: 10),
-                      const Text(
+                      const SizedBox(width: spaceSm),
+                      Text(
                         'Sign in with Email',
-                        style: TextStyle(
-                          fontFamily: 'Roboto',
-                          
-                          fontWeight: FontWeight.w600,
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
                           color: Colors.white)),
                     ])),
               ] else ...[
@@ -150,7 +140,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       Text(
                         'Email Address',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, color: AppColors.textSecondaryLight)),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: spaceSm),
                       TextFormField(
                         controller: _emailCtrl,
                         keyboardType: TextInputType.emailAddress,
@@ -161,11 +151,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           if (v == null || v.isEmpty || !v.contains('@')) return 'Enter a valid email';
                           return null;
                         }),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: spaceMd),
                       Text(
                         'Password',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, color: AppColors.textSecondaryLight)),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: spaceSm),
                       TextFormField(
                         controller: _passCtrl,
                         obscureText: _obscure,
@@ -173,7 +163,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         onFieldSubmitted: (_) => _submitEmail(),
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.textPrimaryLight),
                         decoration: InputDecoration(
-                          hintText: '••••••••',
+                           hintText: '••••••••',
                           suffixIcon: IconButton(
                             icon: Icon(
                               _obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
@@ -183,7 +173,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           if (v == null || v.length < 6) return 'At least 6 characters';
                           return null;
                         }),
-                      const SizedBox(height: 28),
+                      const SizedBox(height: spaceLg),
                       SizedBox(
                         width: double.infinity,
                         height: 52,
@@ -199,8 +189,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   width: 22,
                                   height: 22,
                                   child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                              : const Text('Sign In', style: TextStyle(fontFamily: 'Roboto',  fontWeight: FontWeight.w600)))),
-                      const SizedBox(height: 14),
+                              : Text('Sign In', style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Colors.white)))),
+                      const SizedBox(height: spaceMd),
                       Center(
                         child: TextButton(
                           onPressed: () => setState(() => _showEmailForm = false),
@@ -211,7 +201,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ],
 
               // ── Register link ─────────────────────────────────────────────────
-              const SizedBox(height: 20),
+              const SizedBox(height: spaceMd),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -234,22 +224,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 text: TextSpan(
                   text: 'By continuing, you agree to our ',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondaryLight),
-                  children: const [
+                  children: [
                     TextSpan(
                       text: 'Terms of Service',
-                      style: TextStyle(
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: AppColors.textPrimaryLight,
                         decoration: TextDecoration.underline,
                         fontWeight: FontWeight.w500)),
-                    TextSpan(text: ' and\n'),
+                    const TextSpan(text: ' and\n'),
                     TextSpan(
                       text: 'Privacy Policy',
-                      style: TextStyle(
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: AppColors.textPrimaryLight,
                         decoration: TextDecoration.underline,
                         fontWeight: FontWeight.w500)),
                   ])),
-              const SizedBox(height: 28),
+              const SizedBox(height: spaceLg),
             ]))));
   }
 }

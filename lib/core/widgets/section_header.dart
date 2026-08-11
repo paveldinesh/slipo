@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
+import '../constants/spacing.dart';
 
 class SectionHeader extends StatelessWidget {
   final String title;
@@ -17,7 +18,7 @@ class SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(vertical: spaceSm),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -25,7 +26,7 @@ class SectionHeader extends StatelessWidget {
             title,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
                   color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
-                  fontWeight: FontWeight.w700)),
+                )),
           if (actionText != null)
             GestureDetector(
               onTap: onActionTap,
@@ -33,7 +34,8 @@ class SectionHeader extends StatelessWidget {
                 actionText!,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: AppColors.accent,
-                      fontWeight: FontWeight.w600))),
+                      fontWeight: FontWeight.w600)),
+            ),
         ]));
   }
 }

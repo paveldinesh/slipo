@@ -150,6 +150,58 @@ class CloudFunctionsService {
       } catch (_) {}
     }
 
+    // 6. Heuristic line-item extraction
+    // Looks for rows matching: <text> <qty?> <amount> patterns.
+    // Only adds items when the pattern is clearly detected — never fabricates.
+    final List<Map<String, dynamic>> lineItems = [];
+    // Regex: optional leading index/bullet, item text, optional qty integer,
+    // then a decimal amount at the end of the line (INR values typically 2dp).
+    final itemRowRegex = RegExp(
+      r'^\s*(?:\d+[\.\)]\s*)?(.+?)\s+(\d+)\s+(\d{1,6}(?:\.\d{1,2})?)\s*$',
+      caseSensitive: false,
+    );
+    // Simpler fallback: item text followed directly by an amount
+    final simpleRowRegex = RegExp(
+      r'^\s*(?:\d+[\.]\s*)?([a-zA-Z][a-zA-Z0-9 &\-\.]{2,}?)\s+(\d{1,6}(?:\.\d{1,2})?)\s*$',
+    );
+
+    // Skip header/footer lines that are not real items
+    final skipWords = RegExp(
+        r'\b(total|tax|gst|vat|subtotal|discount|amount|bill|invoice|date|time|thank|welcome|receipt|change|cash|card|upi|mob|tel|gstin|cin|pan|mrp|sgst|cgst|igst|rounding)\b',
+        caseSensitive: false);
+
+    for (final line in lines) {
+      if (skipWords.hasMatch(line)) continue;
+      final threeCol = itemRowRegex.firstMatch(line);
+      if (threeCol != null) {
+        final name = threeCol.group(1)!.trim();
+        final qty = int.tryParse(threeCol.group(2)!) ?? 1;
+        final amount = double.tryParse(threeCol.group(3)!) ?? 0.0;
+        if (name.length > 2 && amount > 0) {
+          lineItems.add({
+            'name': name,
+            'quantity': qty,
+            'rate': (qty > 0) ? amount / qty : amount,
+            'amount': amount,
+          });
+        }
+        continue;
+      }
+      final twoCol = simpleRowRegex.firstMatch(line);
+      if (twoCol != null) {
+        final name = twoCol.group(1)!.trim();
+        final amount = double.tryParse(twoCol.group(2)!) ?? 0.0;
+        if (name.length > 2 && amount > 0 && amount < totalAmount * 1.1) {
+          lineItems.add({
+            'name': name,
+            'quantity': 1,
+            'rate': amount,
+            'amount': amount,
+          });
+        }
+      }
+    }
+
     return {
       'merchant': merchant,
       'category': category,
@@ -163,7 +215,8 @@ class CloudFunctionsService {
       'warrantyMonths': category == 'Electronics' ? 12 : null,
       'products': [
         {'name': 'Items Summary', 'quantity': 1, 'price': totalAmount - tax}
-      ]
+      ],
+      'line_items': lineItems,
     };
   }
 }

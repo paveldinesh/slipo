@@ -5,6 +5,7 @@ import '../../auth/data/auth_repository.dart';
 import '../../home/presentation/dashboard_controller.dart';
 import '../../../theme/app_colors.dart';
 import 'package:intl/intl.dart';
+import '../../../core/constants/spacing.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -26,17 +27,17 @@ class ProfileScreen extends ConsumerWidget {
       backgroundColor: bg,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
+          padding: const EdgeInsets.fromLTRB(spaceLg, spaceMd, spaceLg, spaceXxl),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // ── Header ────────────────────────────────────────────────────
-              Text('Profile', style: Theme.of(context).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w700, color: textPrimary, letterSpacing: -0.3)),
-              const SizedBox(height: 24),
+              Text('Profile', style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: textPrimary, letterSpacing: -0.3)),
+              const SizedBox(height: spaceLg),
 
               // ── Avatar + info ─────────────────────────────────────────────
               Container(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(spaceLg),
                 decoration: BoxDecoration(
                   color: cardBg,
                   borderRadius: BorderRadius.circular(20),
@@ -48,14 +49,14 @@ class ProfileScreen extends ConsumerWidget {
                       backgroundImage: NetworkImage(
                         user?.photoUrl ??
                             'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=150&q=80')),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: spaceMd),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(user?.displayName ?? 'Sarah Kapur',
-                              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: textPrimary)),
-                          const SizedBox(height: 4),
+                              style: Theme.of(context).textTheme.titleLarge?.copyWith(color: textPrimary)),
+                          const SizedBox(height: spaceXs),
                           Text(user?.email ?? 'sarah.kapur@gmail.com',
                               style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: textSec)),
                         ])),
@@ -67,11 +68,11 @@ class ProfileScreen extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(10)),
                       child: const Icon(Icons.edit_outlined, color: AppColors.primary, size: 18)),
                   ])),
-              const SizedBox(height: 16),
+              const SizedBox(height: spaceMd),
 
               // ── Stats row ─────────────────────────────────────────────────
               Container(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(spaceLg),
                 decoration: BoxDecoration(
                   color: AppColors.primary,
                   borderRadius: BorderRadius.circular(20)),
@@ -92,7 +93,7 @@ class ProfileScreen extends ConsumerWidget {
                         label: 'Total Spend',
                         value: rupee.format(stats.totalSpendMonth))),
                   ])),
-              const SizedBox(height: 20),
+              const SizedBox(height: spaceMd),
 
               // ── Menu sections ─────────────────────────────────────────────
               _Section(
@@ -128,7 +129,7 @@ class ProfileScreen extends ConsumerWidget {
                     textSec: textSec,
                     onTap: () {}),
                 ]),
-              const SizedBox(height: 20),
+              const SizedBox(height: spaceMd),
 
               _Section(
                 title: 'Preferences',
@@ -151,7 +152,7 @@ class ProfileScreen extends ConsumerWidget {
                     textSec: textSec,
                     onTap: () {}),
                 ]),
-              const SizedBox(height: 20),
+              const SizedBox(height: spaceMd),
 
               _Section(
                 title: 'Support',
@@ -174,7 +175,7 @@ class ProfileScreen extends ConsumerWidget {
                     textSec: textSec,
                     onTap: () {}),
                 ]),
-              const SizedBox(height: 20),
+              const SizedBox(height: spaceMd),
 
               // ── Sign out ──────────────────────────────────────────────────
               Container(
@@ -195,7 +196,7 @@ class ProfileScreen extends ConsumerWidget {
                     ref.read(authRepositoryProvider).signOut();
                     context.go('/login');
                   })),
-              const SizedBox(height: 32),
+              const SizedBox(height: spaceXl),
 
               // ── Version ───────────────────────────────────────────────────
               Center(
@@ -216,7 +217,7 @@ class _ProfileStat extends StatelessWidget {
     return Column(
       children: [
         Text(value, style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 4),
+        const SizedBox(height: spaceXs),
         Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white70)),
       ]);
   }
@@ -235,7 +236,7 @@ class _Section extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          padding: const EdgeInsets.only(left: spaceXs, bottom: spaceSm),
           child: Text(title, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700, color: textSec, letterSpacing: 0.3))),
         Container(
           decoration: BoxDecoration(
@@ -278,12 +279,12 @@ class _MenuItem extends StatelessWidget {
         color: isDark ? AppColors.surfaceDark : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: isDark ? AppColors.outlineDark : AppColors.outlineLight)),
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: spaceSm),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+          padding: const EdgeInsets.symmetric(horizontal: spaceMd, vertical: spaceMd),
           child: Row(
             children: [
               Container(
@@ -293,7 +294,7 @@ class _MenuItem extends StatelessWidget {
                   color: isDark ? AppColors.surfaceVariantDark : AppColors.surfaceVariantLight,
                   borderRadius: BorderRadius.circular(10)),
                 child: Icon(icon, color: iconColor ?? AppColors.primary, size: 19)),
-              const SizedBox(width: 14),
+              const SizedBox(width: spaceMd),
               Expanded(
                 child: Text(label, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500, color: textPrimary))),
               trailing ?? Icon(Icons.chevron_right_rounded, color: textSec, size: 20),

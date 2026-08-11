@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import '../../theme/app_colors.dart';
+import '../constants/spacing.dart';
 
 // Main Shell with floating capsule navigation bar matching reference design
 class MainShell extends StatelessWidget {
@@ -54,107 +55,94 @@ class _ReceiptVaultBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Container(
-        margin: const EdgeInsets.only(left: 28, right: 28, bottom: 20),
-        height: 74,
-        decoration: BoxDecoration(
-          color: AppColors.navBarBackground,
-          borderRadius: BorderRadius.circular(36),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.35),
-              blurRadius: 20,
-              offset: const Offset(0, 10),
-            ),
-          ],
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            // 1. Home
-            Expanded(
-              child: Center(
-                child: _NavItemPill(
-                  svgPath: 'assets/images/Icons/Home icon.svg',
-                  isActive: currentIndex == 0,
-                  onTap: () => onItemTap(0),
-                  label: 'Home',
-                ),
-              ),
-            ),
-            // 2. Stats
-            Expanded(
-              child: Center(
-                child: _NavItemPill(
-                  svgPath: 'assets/images/Icons/Stats.svg',
-                  isActive: currentIndex == 1,
-                  onTap: () => onItemTap(1),
-                  label: 'Stats',
-                ),
-              ),
-            ),
-            // 3. Centre (+) Scan Action — Locked in Dead-Center Position
-            Expanded(
-              child: Center(
-                child: GestureDetector(
-                  onTap: onFabTap,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: AppColors.navBarActivePill,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.white.withValues(alpha: 0.35),
-                              blurRadius: 10,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: const Icon(Icons.add, color: AppColors.navBarActiveIcon, size: 22),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Scan',
-                        style: TextStyle(
-                          fontFamily: 'Roboto',
-                          fontSize: 10,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.navBarInactiveIcon,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final navBarBg = isDark ? AppColors.navBarBackground : const Color(0xFFF3F3F5);
 
-            // 4. Search
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.only(left: spaceLg, right: spaceLg, bottom: spaceMd),
+        child: Row(
+          children: [
+            // 1. Navigation Tabs Capsule (Left / Center)
             Expanded(
-              child: Center(
-                child: _NavItemPill(
-                  svgPath: 'assets/images/Icons/Search.svg',
-                  isActive: currentIndex == 3,
-                  onTap: () => onItemTap(3),
-                  label: 'Search',
+              child: Container(
+                height: 64,
+                decoration: BoxDecoration(
+                  color: navBarBg,
+                  borderRadius: BorderRadius.circular(32),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
+                      blurRadius: 20,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+                ),
+                padding: const EdgeInsets.all(6), // Padding to the outer section
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: currentIndex == 0 ? 2 : 1,
+                      child: _NavItemPill(
+                        svgPath: 'assets/images/Icons/Home icon.svg',
+                        isActive: currentIndex == 0,
+                        onTap: () => onItemTap(0),
+                        label: 'Home',
+                      ),
+                    ),
+                    Expanded(
+                      flex: currentIndex == 1 ? 2 : 1,
+                      child: _NavItemPill(
+                        svgPath: 'assets/images/Icons/Stats.svg',
+                        isActive: currentIndex == 1,
+                        onTap: () => onItemTap(1),
+                        label: 'Stats',
+                      ),
+                    ),
+                    Expanded(
+                      flex: currentIndex == 3 ? 2 : 1,
+                      child: _NavItemPill(
+                        svgPath: 'assets/images/Icons/Search.svg',
+                        isActive: currentIndex == 3,
+                        onTap: () => onItemTap(3),
+                        label: 'Search',
+                      ),
+                    ),
+                    Expanded(
+                      flex: currentIndex == 4 ? 2 : 1,
+                      child: _NavItemPill(
+                        svgPath: 'assets/images/Icons/warrenty.svg',
+                        isActive: currentIndex == 4,
+                        onTap: () => onItemTap(4),
+                        label: 'Vault',
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-            // 5. Vault
-            Expanded(
-              child: Center(
-                child: _NavItemPill(
-                  svgPath: 'assets/images/Icons/warrenty.svg',
-                  isActive: currentIndex == 4,
-                  onTap: () => onItemTap(4),
-                  label: 'Vault',
+            const SizedBox(width: 12),
+            // 2. Floating Action Button (+) (Right)
+            GestureDetector(
+              onTap: onFabTap,
+              child: Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.primary,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.3),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.add,
+                  color: Colors.white,
+                  size: 28,
                 ),
               ),
             ),
@@ -180,44 +168,56 @@ class _NavItemPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    
+    final activeBg = isDark ? Colors.white : Colors.white;
+    final activeFg = isDark ? Colors.black : Colors.black;
+    final inactiveFg = isDark ? AppColors.navBarInactiveIcon : const Color(0xFF8E929B);
+
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeInOut,
-            width: 48,
-            height: 38,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: isActive ? AppColors.navBarActivePill : Colors.transparent,
-              borderRadius: BorderRadius.circular(24),
-            ),
-            child: SvgPicture.asset(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.fastOutSlowIn,
+        height: double.infinity,
+        decoration: BoxDecoration(
+          color: isActive ? activeBg : Colors.transparent,
+          borderRadius: BorderRadius.circular(26),
+          boxShadow: isActive ? [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.15 : 0.05),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            )
+          ] : null,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SvgPicture.asset(
               svgPath,
-              width: 20,
-              height: 20,
+              width: 22,
+              height: 22,
               colorFilter: ColorFilter.mode(
-                isActive ? AppColors.navBarActiveIcon : AppColors.navBarInactiveIcon,
+                isActive ? activeFg : inactiveFg,
                 BlendMode.srcIn,
               ),
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontFamily: 'Roboto',
-              fontSize: 10,
-              fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-              color: isActive ? Colors.white : AppColors.navBarInactiveIcon,
-            ),
-          ),
-        ],
+            if (isActive) ...[
+              const SizedBox(width: 8),
+              Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: activeFg,
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

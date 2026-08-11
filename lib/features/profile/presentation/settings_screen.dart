@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../theme/app_colors.dart';
+import '../../../core/constants/spacing.dart';
 
 final darkModeProvider = StateProvider<bool>((ref) => false);
 final notificationsProvider = StateProvider<bool>((ref) => true);
@@ -28,9 +29,9 @@ class SettingsScreen extends ConsumerWidget {
         leading: IconButton(
           icon: Icon(Icons.arrow_back_ios_new_rounded, color: textPrimary, size: 20),
           onPressed: () => context.pop()),
-        title: Text('Settings', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, color: textPrimary))),
+        title: Text('Settings', style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: textPrimary))),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+        padding: const EdgeInsets.fromLTRB(spaceLg, spaceSm, spaceLg, spaceXxl),
         children: [
           // ── Appearance ────────────────────────────────────────────────────
           _SettingsSection(title: 'Appearance', textSec: textSec, children: [
@@ -45,7 +46,7 @@ class SettingsScreen extends ConsumerWidget {
               textPrimary: textPrimary,
               textSec: textSec),
           ]),
-          const SizedBox(height: 20),
+          const SizedBox(height: spaceMd),
 
           // ── Notifications ─────────────────────────────────────────────────
           _SettingsSection(title: 'Notifications', textSec: textSec, children: [
@@ -60,7 +61,7 @@ class SettingsScreen extends ConsumerWidget {
               textPrimary: textPrimary,
               textSec: textSec),
           ]),
-          const SizedBox(height: 20),
+          const SizedBox(height: spaceMd),
 
           // ── Storage ───────────────────────────────────────────────────────
           _SettingsSection(title: 'Storage & Sync', textSec: textSec, children: [
@@ -83,7 +84,7 @@ class SettingsScreen extends ConsumerWidget {
               textSec: textSec,
               onTap: () {}),
           ]),
-          const SizedBox(height: 20),
+          const SizedBox(height: spaceMd),
 
           // ── About ─────────────────────────────────────────────────────────
           _SettingsSection(title: 'About', textSec: textSec, children: [
@@ -125,7 +126,7 @@ class _SettingsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          padding: const EdgeInsets.only(left: spaceXs, bottom: spaceSm),
           child: Text(title,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700, color: textSec, letterSpacing: 0.3))),
         ...children,
@@ -159,8 +160,8 @@ class _ToggleTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      margin: const EdgeInsets.only(bottom: spaceSm),
+      padding: const EdgeInsets.symmetric(horizontal: spaceMd, vertical: spaceMd),
       decoration: BoxDecoration(
         color: isDark ? AppColors.surfaceDark : Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -172,7 +173,7 @@ class _ToggleTile extends StatelessWidget {
             height: 36,
             decoration: BoxDecoration(color: AppColors.primaryLight, borderRadius: BorderRadius.circular(10)),
             child: Icon(icon, color: AppColors.primary, size: 18)),
-          const SizedBox(width: 14),
+          const SizedBox(width: spaceMd),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -214,8 +215,8 @@ class _NavTile extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        margin: const EdgeInsets.only(bottom: spaceSm),
+        padding: const EdgeInsets.symmetric(horizontal: spaceMd, vertical: spaceMd),
         decoration: BoxDecoration(
           color: isDark ? AppColors.surfaceDark : Colors.white,
           borderRadius: BorderRadius.circular(16),
@@ -227,7 +228,7 @@ class _NavTile extends StatelessWidget {
               height: 36,
               decoration: BoxDecoration(color: AppColors.primaryLight, borderRadius: BorderRadius.circular(10)),
               child: Icon(icon, color: AppColors.primary, size: 18)),
-            const SizedBox(width: 14),
+            const SizedBox(width: spaceMd),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

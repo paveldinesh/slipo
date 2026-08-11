@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 /// AppColors — Reference-matched palette: light gray bg, forest/emerald green primary.
 /// Matches the dashboard reference: #F0F0F0 page, white cards, #1B6B47 green hero.
 class AppColors {
-  // ── Kepto Brand Guideline v1.0 Official Tokens ─────────────────────────────
+  // ── Slipo Brand Guideline v1.0 Official Tokens ─────────────────────────────
   /// Core brand black (#121318) — primary logo color, primary buttons, high-contrast text
   static const Color obsidianBlack = Color(0xFF121318);
   /// Pressed/active button states (#0F1015), deepest dark surface
@@ -17,8 +17,6 @@ class AppColors {
 
   /// Primary accent (#00D2B8) — highlights, active states, key CTAs
   static const Color neonCyan = Color(0xFF00D2B8);
-  /// Secondary accent (#CCFF00) — energetic highlights, badges, illustrative accents
-  static const Color neonLime = Color(0xFFCCFF00);
   /// Tertiary accent (#0066FF) — links, secondary CTAs, data viz
   static const Color electricBlue = Color(0xFF0066FF);
 
@@ -49,9 +47,9 @@ class AppColors {
   
   // Vibrant Dots & Stacked Card Graphic Accents
   static const Color dotCyan = neonCyan;
-  static const Color dotYellow = neonLime;
+  static const Color dotYellow = Color(0xFFFFCC00);
   static const Color dotBlue = electricBlue;
-  static const Color cardStackLime = neonLime;
+  static const Color cardStackLime = neonCyan;
   static const Color cardStackCyan = neonCyan;
   static const Color cardStackBlue = electricBlue;
 
@@ -63,7 +61,6 @@ class AppColors {
 
   // ── Accents ────────────────────────────────────────────────────────────────
   static const Color accent = obsidianBlack;
-  static const Color accentCoral = Color(0xFFE07856);
 
   // ── Text Palette ───────────────────────────────────────────────────────────
   static const Color textPrimaryLight = obsidianBlack;

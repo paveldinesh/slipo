@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'auth_controller.dart';
 import '../../../theme/app_colors.dart';
+import '../../../core/constants/spacing.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -57,32 +58,33 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+          padding: const EdgeInsets.symmetric(horizontal: spaceLg, vertical: spaceXl),
           child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 36),
+                const SizedBox(height: spaceXl),
                 Text(
                   'Create Account',
-                  style: Theme.of(context).textTheme.displayLarge?.copyWith(
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                         color: isDark
                             ? AppColors.textPrimaryDark
                             : AppColors.textPrimaryLight)),
-                const SizedBox(height: 8),
+                const SizedBox(height: spaceSm),
                 Text(
                   'Start managing your receipts and warranties',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: isDark
                             ? AppColors.textSecondaryDark
                             : AppColors.textSecondaryLight)),
-                const SizedBox(height: 36),
+                const SizedBox(height: spaceXl),
                 Text(
                   'Full Name',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.bold)),
-                const SizedBox(height: 8),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight)),
+                const SizedBox(height: spaceSm),
                 TextFormField(
                   controller: _nameController,
                   keyboardType: TextInputType.name,
@@ -95,12 +97,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     }
                     return null;
                   }),
-                const SizedBox(height: 20),
+                const SizedBox(height: spaceMd),
                 Text(
                   'Email Address',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.bold)),
-                const SizedBox(height: 8),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight)),
+                const SizedBox(height: spaceSm),
                 TextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
@@ -113,12 +116,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     }
                     return null;
                   }),
-                const SizedBox(height: 20),
+                const SizedBox(height: spaceMd),
                 Text(
                   'Password',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.bold)),
-                const SizedBox(height: 8),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight)),
+                const SizedBox(height: spaceSm),
                 TextFormField(
                   controller: _passwordController,
                   obscureText: true,
@@ -132,7 +136,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     }
                     return null;
                   }),
-                const SizedBox(height: 32),
+                const SizedBox(height: spaceXl),
                 SizedBox(
                   width: double.infinity,
                   height: 52,
@@ -150,25 +154,25 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                             height: 24,
                             child: CircularProgressIndicator(
                                 color: Colors.white, strokeWidth: 2))
-                        : const Text(
+                        : Text(
                             'Register',
-                            style: TextStyle(
-                                 fontWeight: FontWeight.bold)))),
-                const SizedBox(height: 24),
+                            style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Colors.white))),
+                  ),
+                const SizedBox(height: spaceLg),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
                       'Already have an account? ',
-                      style: TextStyle(
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: isDark
                             ? AppColors.textSecondaryDark
                             : AppColors.textSecondaryLight)),
                     GestureDetector(
                       onTap: () => context.go('/login'),
-                      child: const Text(
+                      child: Text(
                         'Sign In',
-                        style: TextStyle(
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: AppColors.primary,
                           fontWeight: FontWeight.bold))),
                   ]),

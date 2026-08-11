@@ -26,6 +26,13 @@ export const ReceiptItemSchema = z.object({
   price: z.number().describe('Total price for this line item'),
 });
 
+export const LineItemSchema = z.object({
+  name: z.string().describe('Name or description of the product/item'),
+  quantity: z.number().describe('Quantity purchased'),
+  rate: z.number().describe('Unit price or rate'),
+  amount: z.number().describe('Total amount for this line item'),
+});
+
 export const ParsedReceiptSchema = z.object({
   merchant: z.string().describe('Store, business, or merchant name'),
   category: ReceiptCategorySchema.describe('Category of expenditure'),
@@ -38,6 +45,7 @@ export const ParsedReceiptSchema = z.object({
   invoiceNumber: z.string().optional().describe('Invoice number or receipt serial number if present'),
   warrantyMonths: z.number().optional().describe('Warranty period in months if identifiable'),
   products: z.array(ReceiptItemSchema).describe('List of itemized products or services'),
+  line_items: z.array(LineItemSchema).default([]).describe('Line items with name, quantity, rate, amount'),
   summary: z.string().optional().describe('Short 1-sentence summary of the bill receipt'),
   confidenceScore: z.number().min(0).max(1).describe('Extraction confidence score between 0 and 1'),
 });

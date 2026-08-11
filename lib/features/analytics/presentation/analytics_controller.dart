@@ -23,10 +23,8 @@ class MonthlySpendPoint {
   MonthlySpendPoint(this.label, this.amount);
 }
 
-final analyticsDataProvider = Provider<AnalyticsData>((ref) {
+final analyticsDataProvider = Provider.family<AnalyticsData, int>((ref, selectedYear) {
   final receipts = ref.watch(dashboardReceiptsProvider).value ?? [];
-  final now = DateTime.now();
-  final currentYear = now.year;
 
   double totalSpend = 0.0;
   Map<String, double> categoryDistribution = {};
@@ -38,7 +36,7 @@ final analyticsDataProvider = Provider<AnalyticsData>((ref) {
   };
 
   for (final r in receipts) {
-    if (r.purchaseDate.year == currentYear) {
+    if (r.purchaseDate.year == selectedYear) {
       totalSpend += r.totalAmount;
       categoryDistribution[r.category] = (categoryDistribution[r.category] ?? 0.0) + r.totalAmount;
       merchantDistribution[r.merchant.split(' | ').last] = (merchantDistribution[r.merchant.split(' | ').last] ?? 0.0) + r.totalAmount;

@@ -1,11 +1,14 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'receipt_controller.dart';
 import '../../auth/data/auth_repository.dart';
+import '../domain/line_item_model.dart';
 import '../../../theme/app_colors.dart';
+import '../../../core/constants/spacing.dart';
 
 class ReceiptPreviewScreen extends ConsumerStatefulWidget {
   final String? imagePath;
@@ -43,7 +46,9 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
   int _warrantyMonths = 12;
   bool _hasAppliedParsedData = false;
 
-  final List<Map<String, dynamic>> _products = [];
+  // ── Items Section State ──────────────────────────────────────────────────
+  final List<LineItemModel> _lineItems = [];
+  bool _itemsExpanded = false;
 
   final List<String> _categories = ['Food', 'Electronics', 'Fashion', 'Grocery', 'Travel', 'Health', 'Other'];
   final List<String> _paymentMethods = ['UPI', 'Credit Card', 'Cash', 'Debit Card'];
@@ -60,6 +65,16 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
     }
 
     _merchantController = TextEditingController();
+    _merchantController.addListener(() {
+      if (mounted) {
+        final text = _merchantController.text.trim().toLowerCase();
+        if ((text.contains('hotel') || text.contains('restaurant')) && _selectedCategory != 'Food') {
+          setState(() {
+            _selectedCategory = 'Food';
+          });
+        }
+      }
+    });
     _amountController = TextEditingController();
     _dateController = TextEditingController(text: DateFormat('d MMMM yyyy').format(_purchaseDate));
     _taxController = TextEditingController(text: '0.00');
@@ -79,7 +94,13 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
   void _applyParsedData(Map<String, dynamic> data) {
     setState(() {
       _hasAppliedParsedData = true;
-      _merchantController.text = data['merchant'] ?? '';
+      _selectedCategory = data['category'] ?? 'Other';
+      
+      String merchantVal = data['merchant'] ?? '';
+      if (_selectedCategory.toLowerCase() == 'food' && (merchantVal.isEmpty || merchantVal.toLowerCase() == 'merchant' || merchantVal.toLowerCase() == 'standard' || merchantVal.toLowerCase() == 'unknown')) {
+        merchantVal = 'Restaurant';
+      }
+      _merchantController.text = merchantVal;
 
       final double total = (data['totalAmount'] as num?)?.toDouble() ?? 0.0;
       _amountController.text = total > 0 ? total.toStringAsFixed(2) : '';
@@ -88,7 +109,6 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
       _taxController.text = taxVal.toStringAsFixed(2);
 
       _invoiceController.text = data['invoiceNumber'] ?? '';
-      _selectedCategory = data['category'] ?? 'Other';
       _paymentMethod = data['paymentMethod'] ?? _paymentMethod;
 
       final dateStr = data['purchaseDate'] as String?;
@@ -103,15 +123,31 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
         _warrantyMonths = wMonths;
       }
 
-      final itemsList = data['products'] as List<dynamic>?;
-      if (itemsList != null) {
-        _products.clear();
-        for (final item in itemsList) {
-          _products.add({
-            'name': item['name'] ?? '',
-            'quantity': item['quantity'] ?? 1,
-            'price': (item['price'] as num?)?.toDouble() ?? 0.0,
-          });
+      // ── Populate line items ────────────────────────────────────────────
+      _lineItems.clear();
+      // Prefer the richer line_items array from Gemini
+      final geminiItems = data['line_items'] as List<dynamic>?;
+      if (geminiItems != null && geminiItems.isNotEmpty) {
+        for (final item in geminiItems) {
+          final m = Map<String, dynamic>.from(item as Map);
+          final li = LineItemModel.fromGeminiMap(m);
+          if (li.name.isNotEmpty) _lineItems.add(li);
+        }
+      }
+      // Fallback: use legacy products array if line_items absent/empty
+      if (_lineItems.isEmpty) {
+        final itemsList = data['products'] as List<dynamic>?;
+        if (itemsList != null) {
+          for (final item in itemsList) {
+            final m = Map<String, dynamic>.from(item as Map);
+            final li = LineItemModel.fromProductMap(m);
+            // Skip generic 'Items Summary' placeholder rows
+            if (li.name.isNotEmpty &&
+                li.name.toLowerCase() != 'items summary' &&
+                li.name.toLowerCase() != 'general purchase') {
+              _lineItems.add(li);
+            }
+          }
         }
       }
     });
@@ -161,19 +197,167 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
     }
   }
 
-  void _addProduct() {
+  // ── Line Item Operations ─────────────────────────────────────────────────
+
+  void _addLineItem() {
     setState(() {
-      _products.add({
-        'name': '',
-        'quantity': 1,
-        'price': 0.0,
-      });
+      _lineItems.add(const LineItemModel(name: '', quantity: 1, rate: 0.0, amount: 0.0));
+      _itemsExpanded = true; // always show new item
+    });
+    // Open edit dialog for the newly added (last) item
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _openEditDialog(_lineItems.length - 1);
     });
   }
 
-  void _removeProduct(int index) {
+  void _removeLineItem(int index) {
     setState(() {
-      _products.removeAt(index);
+      _lineItems.removeAt(index);
+    });
+  }
+
+  void _openEditDialog(int index) {
+    final item = _lineItems[index];
+    final nameCtrl = TextEditingController(text: item.name);
+    final qtyCtrl = TextEditingController(text: item.quantity.toString());
+    final rateCtrl = TextEditingController(text: item.rate > 0 ? item.rate.toStringAsFixed(2) : '');
+    final amountCtrl = TextEditingController(text: item.amount > 0 ? item.amount.toStringAsFixed(2) : '');
+
+    // Auto-recalculate amount when qty or rate change
+    void recalc() {
+      final qty = int.tryParse(qtyCtrl.text) ?? 1;
+      final rate = double.tryParse(rateCtrl.text) ?? 0.0;
+      if (qty > 0 && rate > 0) {
+        amountCtrl.text = (qty * rate).toStringAsFixed(2);
+      }
+    }
+    qtyCtrl.addListener(recalc);
+    rateCtrl.addListener(recalc);
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final sheetBg = isDark ? AppColors.surfaceDark : Colors.white;
+    final labelStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
+          fontWeight: FontWeight.w600,
+          color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+        );
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: sheetBg,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) {
+        return Padding(
+          padding: EdgeInsets.only(
+            left: spaceLg, right: spaceLg, top: spaceMd,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + spaceLg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Drag handle
+              Center(
+                child: Container(
+                  width: 40, height: 4,
+                  decoration: BoxDecoration(
+                    color: isDark ? AppColors.outlineDark : AppColors.outlineLight,
+                    borderRadius: BorderRadius.circular(2)))),
+              const SizedBox(height: spaceMd),
+              Text('Edit Item', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+              const SizedBox(height: spaceMd),
+
+              // Name
+              Text('Item Name', style: labelStyle),
+              const SizedBox(height: spaceSm),
+              TextField(
+                controller: nameCtrl,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(hintText: 'e.g. Cappuccino'),
+              ),
+              const SizedBox(height: spaceMd),
+
+              // Qty + Rate row
+              Row(children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Qty', style: labelStyle),
+                      const SizedBox(height: spaceSm),
+                      TextField(
+                        controller: qtyCtrl,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                        decoration: const InputDecoration(hintText: '1'),
+                      ),
+                    ])),
+                const SizedBox(width: spaceMd),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Rate (₹)', style: labelStyle),
+                      const SizedBox(height: spaceSm),
+                      TextField(
+                        controller: rateCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: const InputDecoration(hintText: '0.00'),
+                      ),
+                    ])),
+              ]),
+              const SizedBox(height: spaceMd),
+
+              // Amount
+              Text('Amount (₹)', style: labelStyle),
+              const SizedBox(height: spaceSm),
+              TextField(
+                controller: amountCtrl,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(
+                  hintText: '0.00',
+                  helperText: 'Auto-calculated from Qty × Rate — or override manually'),
+              ),
+              const SizedBox(height: spaceLg),
+
+              // Action buttons
+              Row(children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(color: isDark ? AppColors.outlineDark : AppColors.outlineLight),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      padding: const EdgeInsets.symmetric(vertical: 14)),
+                    child: const Text('Cancel'))),
+                const SizedBox(width: spaceMd),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () {
+                      final updated = LineItemModel(
+                        name: nameCtrl.text.trim(),
+                        quantity: int.tryParse(qtyCtrl.text) ?? 1,
+                        rate: double.tryParse(rateCtrl.text) ?? 0.0,
+                        amount: double.tryParse(amountCtrl.text) ?? 0.0,
+                      );
+                      setState(() => _lineItems[index] = updated);
+                      Navigator.of(ctx).pop();
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      padding: const EdgeInsets.symmetric(vertical: 14)),
+                    child: const Text('Save'))),
+              ]),
+            ]));
+      },
+    ).then((_) {
+      nameCtrl.dispose();
+      qtyCtrl.dispose();
+      rateCtrl.dispose();
+      amountCtrl.dispose();
     });
   }
 
@@ -183,6 +367,11 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
       final tax = double.parse(_taxController.text.trim());
       final subtotal = total - tax;
       final isFirebase = ref.read(firebaseAvailableProvider);
+
+      // Convert LineItemModel list → legacy products map format
+      final productsForSave = _lineItems.isNotEmpty
+          ? _lineItems.map((li) => li.toProductMap()).toList()
+          : [{'name': 'General Purchase', 'quantity': 1, 'price': subtotal}];
 
       try {
         await ref.read(receiptControllerProvider.notifier).saveReceipt(
@@ -197,11 +386,7 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
           invoiceNumber: _invoiceController.text.trim().isNotEmpty
               ? _invoiceController.text.trim()
               : 'INV-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}',
-          products: _products.isNotEmpty
-              ? _products
-              : [
-                  {'name': 'General Purchase', 'quantity': 1, 'price': subtotal}
-                ],
+          products: productsForSave,
           ocrText: widget.ocrText ?? 'Manual entry',
           warrantyMonths: _hasWarranty ? _warrantyMonths : null,
           imageFile: _effectiveImagePath != null ? File(_effectiveImagePath!) : null,
@@ -220,6 +405,228 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
     }
   }
 
+  // ── Items Section Widget ─────────────────────────────────────────────────
+
+  Widget _buildItemsSection(bool isDark) {
+    final cardBg = isDark ? AppColors.surfaceDark : Colors.white;
+    final outline = isDark ? AppColors.outlineDark : AppColors.outlineLight;
+    final textPrimary = isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
+    final textSec = isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight;
+    final surfaceVariant = isDark ? AppColors.surfaceVariantDark : AppColors.surfaceVariantLight;
+
+    // How many items to show before truncating
+    const collapseThreshold = 3;
+    final totalCount = _lineItems.length;
+    final displayCount = (_itemsExpanded || totalCount <= collapseThreshold)
+        ? totalCount
+        : collapseThreshold;
+    final hiddenCount = totalCount - collapseThreshold;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: outline, width: 1)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // ── Section header ──────────────────────────────────────────────
+          Padding(
+            padding: const EdgeInsets.fromLTRB(spaceMd, spaceMd, spaceSm, 0),
+            child: Row(
+              children: [
+                const Icon(Icons.receipt_long_outlined, size: 16, color: AppColors.primary),
+                const SizedBox(width: spaceSm),
+                Text(
+                  'Items',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: textPrimary)),
+                if (totalCount > 0) ...[
+                  const SizedBox(width: spaceSm),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(20)),
+                    child: Text(
+                      '$totalCount',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primary))),
+                ],
+                const Spacer(),
+                TextButton.icon(
+                  onPressed: _addLineItem,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.primary,
+                    padding: const EdgeInsets.symmetric(horizontal: spaceSm, vertical: spaceXs),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                  icon: const Icon(Icons.add_rounded, size: 15),
+                  label: Text(
+                    'Add item',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primary))),
+              ])),
+
+          // ── Divider ─────────────────────────────────────────────────────
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: spaceMd, vertical: spaceSm),
+            child: Divider(height: 1, thickness: 1, color: outline)),
+
+          // ── Empty state ──────────────────────────────────────────────────
+          if (totalCount == 0)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(spaceMd, 0, spaceMd, spaceMd),
+              child: Column(
+                children: [
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: spaceLg),
+                    decoration: BoxDecoration(
+                      color: surfaceVariant,
+                      borderRadius: BorderRadius.circular(12)),
+                    child: Column(
+                      children: [
+                        Icon(Icons.inventory_2_outlined, size: 28, color: textSec.withValues(alpha: 0.5)),
+                        const SizedBox(height: spaceSm),
+                        Text(
+                          'No items detected',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                fontWeight: FontWeight.w600, color: textSec)),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Tap "+ Add item" above to add manually',
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec)),
+                      ])),
+                  const SizedBox(height: spaceSm),
+                  // Prominent CTA when truly empty
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _addLineItem,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.primary,
+                        side: const BorderSide(color: AppColors.primary),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        padding: const EdgeInsets.symmetric(vertical: 12)),
+                      icon: const Icon(Icons.add_rounded, size: 16),
+                      label: const Text('Add Item',
+                          style: TextStyle(fontWeight: FontWeight.w700)))),
+                ]))
+
+          // ── Item rows ────────────────────────────────────────────────────
+          else ...[
+            // Column header row
+            Padding(
+              padding: const EdgeInsets.fromLTRB(spaceMd, 0, spaceMd, spaceSm),
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: 5,
+                    child: Text('Item',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: textSec))),
+                  Expanded(
+                    flex: 3,
+                    child: Text('Qty × Rate',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: textSec))),
+                  Expanded(
+                    flex: 2,
+                    child: Text('Amount',
+                        textAlign: TextAlign.right,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: textSec))),
+                  const SizedBox(width: 28), // placeholder for delete icon
+                ])),
+
+            // Item rows (up to displayCount)
+            ...List.generate(displayCount, (idx) {
+              final item = _lineItems[idx];
+              final amountStr = item.amount > 0
+                  ? '₹${item.amount.toStringAsFixed(2)}'
+                  : '—';
+              final qtyRateStr = '${item.quantity} × ₹${item.rate.toStringAsFixed(2)}';
+
+              return InkWell(
+                onTap: () => _openEditDialog(idx),
+                borderRadius: BorderRadius.circular(10),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(spaceMd, 6, spaceSm, 6),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: 5,
+                        child: Text(
+                          item.name.isNotEmpty ? item.name : 'Unnamed item',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: item.name.isNotEmpty ? textPrimary : textSec,
+                                fontStyle: item.name.isEmpty ? FontStyle.italic : null),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis)),
+                      Expanded(
+                        flex: 3,
+                        child: Text(
+                          qtyRateStr,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec))),
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          amountStr,
+                          textAlign: TextAlign.right,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: textPrimary))),
+                      // Delete button
+                      SizedBox(
+                        width: 28,
+                        height: 28,
+                        child: IconButton(
+                          padding: EdgeInsets.zero,
+                          iconSize: 16,
+                          icon: const Icon(Icons.close_rounded, color: AppColors.error),
+                          onPressed: () => _removeLineItem(idx))),
+                    ])),
+              );
+            }),
+
+            // ── "Show more" pill ─────────────────────────────────────────
+            if (!_itemsExpanded && hiddenCount > 0)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(spaceMd, 0, spaceMd, spaceMd),
+                child: GestureDetector(
+                  onTap: () => setState(() => _itemsExpanded = true),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    decoration: BoxDecoration(
+                      color: surfaceVariant,
+                      borderRadius: BorderRadius.circular(10)),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          '+$hiddenCount more',
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.primary)),
+                        const SizedBox(width: 4),
+                        const Icon(Icons.keyboard_arrow_down_rounded,
+                            size: 14, color: AppColors.primary),
+                      ]))))
+            else
+              const SizedBox(height: spaceSm),
+          ],
+        ]));
+  }
+
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(receiptControllerProvider);
@@ -229,7 +636,7 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Confirm Details', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Text('Confirm Details', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded),
           onPressed: () => context.pop())),
@@ -238,10 +645,11 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
           Form(
             key: _formKey,
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(spaceLg),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // ── Receipt image(s) ─────────────────────────────────────
                   if (_allImagePaths.isNotEmpty) ...[
                     if (_allImagePaths.length == 1)
                       Container(
@@ -264,13 +672,13 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                                 style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700, color: AppColors.primary)),
                               const Icon(Icons.collections_bookmark_rounded, color: AppColors.primary, size: 16),
                             ]),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: spaceSm),
                           SizedBox(
                             height: 180,
                             child: ListView.separated(
                               scrollDirection: Axis.horizontal,
                               itemCount: _allImagePaths.length,
-                              separatorBuilder: (_, __) => const SizedBox(width: 12),
+                              separatorBuilder: (_, __) => const SizedBox(width: spaceSm),
                               itemBuilder: (context, idx) {
                                 return Stack(
                                   children: [
@@ -289,39 +697,45 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                         decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(6)),
-                                        child: Text('P${idx + 1}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)))),
+                                        child: Text('P${idx + 1}', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.bold)))),
                                   ]);
                               })),
                         ]),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: spaceMd),
                   ],
 
+                  // ── AI-parsed banner ─────────────────────────────────────
                   if (_hasAppliedParsedData) ...[
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      padding: const EdgeInsets.symmetric(horizontal: spaceMd, vertical: spaceSm),
                       decoration: BoxDecoration(
                         color: AppColors.primary.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: AppColors.primary.withValues(alpha: 0.2))),
-                      child: const Row(
+                      child: Row(
                         children: [
-                          Icon(Icons.auto_awesome, color: AppColors.primary, size: 18),
-                          SizedBox(width: 8),
+                          const Icon(Icons.auto_awesome, color: AppColors.primary, size: 18),
+                          const SizedBox(width: spaceSm),
                           Expanded(
                             child: Text(
                               'Parsed with Gemini AI — please verify values.',
-                              style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold))),
+                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold))),
                         ])),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: spaceMd),
                   ],
 
-                  Text('Merchant Name', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 8),
+                  // ── Items section (ALWAYS shown, position fixed) ──────────
+                  _buildItemsSection(isDark),
+                  const SizedBox(height: spaceMd),
+
+                  // ── Merchant Name ─────────────────────────────────────────
+                  Text('Merchant Name', style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight)),
+                  const SizedBox(height: spaceSm),
                   TextFormField(
                     controller: _merchantController,
                     decoration: const InputDecoration(hintText: 'e.g. Apple Store'),
                     validator: (val) => val == null || val.isEmpty ? 'Merchant name is required' : null),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: spaceMd),
 
                   Row(
                     children: [
@@ -329,8 +743,8 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Total Amount (₹)', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
-                            const SizedBox(height: 8),
+                            Text('Total Amount (₹)', style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight)),
+                            const SizedBox(height: spaceSm),
                             TextFormField(
                               controller: _amountController,
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -342,20 +756,20 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                                 return null;
                               }),
                           ])),
-                      const SizedBox(width: 16),
+                      const SizedBox(width: spaceMd),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Tax Included (₹)', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
-                            const SizedBox(height: 8),
+                            Text('Tax Included (₹)', style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight)),
+                            const SizedBox(height: spaceSm),
                             TextFormField(
                               controller: _taxController,
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),
                               decoration: const InputDecoration(hintText: '0.00')),
                           ])),
                     ]),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: spaceMd),
 
                   Row(
                     children: [
@@ -363,8 +777,8 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Purchase Date', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
-                            const SizedBox(height: 8),
+                            Text('Purchase Date', style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight)),
+                            const SizedBox(height: spaceSm),
                             TextFormField(
                               controller: _dateController,
                               readOnly: true,
@@ -372,47 +786,57 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                               decoration: const InputDecoration(
                                 suffixIcon: Icon(Icons.calendar_today_outlined, size: 18))),
                           ])),
-                      const SizedBox(width: 16),
+                      const SizedBox(width: spaceMd),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Invoice Number', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
-                            const SizedBox(height: 8),
+                            Text('Invoice Number', style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight)),
+                            const SizedBox(height: spaceSm),
                             TextFormField(
                               controller: _invoiceController,
                               decoration: const InputDecoration(hintText: 'INV-XXXX')),
                           ])),
                     ]),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: spaceLg),
 
-                  Text('Category', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 12),
+                  Text('Category', style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight)),
+                  const SizedBox(height: spaceSm),
                   Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                    spacing: spaceSm,
+                    runSpacing: spaceSm,
                     children: _categories.map((cat) {
                       final isSelected = _selectedCategory == cat;
                       return GestureDetector(
-                        onTap: () => setState(() => _selectedCategory = cat),
+                        onTap: () {
+                          setState(() {
+                            _selectedCategory = cat;
+                            if (cat == 'Food') {
+                              final text = _merchantController.text.trim();
+                              if (text.isEmpty || text.toLowerCase() == 'merchant' || text.toLowerCase() == 'standard' || text.toLowerCase() == 'unknown') {
+                                _merchantController.text = 'Restaurant';
+                              }
+                            }
+                          });
+                        },
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: spaceMd, vertical: spaceSm),
                           decoration: BoxDecoration(
                             color: isSelected ? AppColors.primary : (isDark ? AppColors.surfaceVariantDark : AppColors.surfaceVariantLight),
                             borderRadius: BorderRadius.circular(10)),
                           child: Text(
                             cat,
-                            style: TextStyle(
+                            style: Theme.of(context).textTheme.labelSmall?.copyWith(
                               color: isSelected ? Colors.white : textColor,
                               fontWeight: FontWeight.bold))));
                     }).toList()),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: spaceLg),
 
-                  Text('Payment Method', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 12),
+                  Text('Payment Method', style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight)),
+                  const SizedBox(height: spaceSm),
                   Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                    spacing: spaceSm,
+                    runSpacing: spaceSm,
                     children: _paymentMethods.map((pm) {
                       final isSelected = _paymentMethod == pm;
                       return ChoiceChip(
@@ -421,10 +845,10 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                         selectedColor: AppColors.primary.withValues(alpha: 0.2),
                         onSelected: (_) => setState(() => _paymentMethod = pm));
                     }).toList()),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: spaceLg),
 
                   Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(spaceMd),
                     decoration: BoxDecoration(
                       color: cardBg,
                       borderRadius: BorderRadius.circular(16),
@@ -435,17 +859,17 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                       children: [
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: const Text('Includes Warranty', style: TextStyle(fontWeight: FontWeight.bold)),
-                          subtitle: const Text('Track warranty remaining duration'),
+                          title: Text('Includes Warranty', style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold)),
+                          subtitle: Text('Track warranty remaining duration', style: Theme.of(context).textTheme.bodySmall),
                           value: _hasWarranty,
                           activeThumbColor: AppColors.primary,
                           onChanged: (val) => setState(() => _hasWarranty = val)),
                         if (_hasWarranty) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: spaceSm),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text('Warranty Duration:', style: TextStyle(fontWeight: FontWeight.bold)),
+                              Text('Warranty Duration:', style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
                               DropdownButton<int>(
                                 value: _warrantyMonths,
                                 underline: const SizedBox(),
@@ -461,69 +885,7 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                             ]),
                         ]
                       ])),
-                  const SizedBox(height: 28),
-
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('Line Items List', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
-                      TextButton.icon(
-                        onPressed: _addProduct,
-                        icon: const Icon(Icons.add, size: 16),
-                        label: const Text('Add Item')),
-                    ]),
-                  const SizedBox(height: 12),
-
-                  if (_products.isEmpty)
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(16),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: isDark ? AppColors.surfaceVariantDark : AppColors.surfaceVariantLight,
-                        borderRadius: BorderRadius.circular(12)),
-                      child: const Text('No line items. General purchase model will be created.'))
-                  else
-                    ..._products.asMap().entries.map((entry) {
-                      final idx = entry.key;
-                      final prod = entry.value;
-
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        color: isDark ? AppColors.surfaceVariantDark : AppColors.surfaceVariantLight,
-                        elevation: 0,
-                        child: Padding(
-                          padding: const EdgeInsets.all(12.0),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                flex: 3,
-                                child: TextFormField(
-                                  initialValue: prod['name'],
-                                  onChanged: (val) => prod['name'] = val,
-                                  decoration: const InputDecoration(hintText: 'Item Name', contentPadding: EdgeInsets.all(8)))),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                flex: 1,
-                                child: TextFormField(
-                                  initialValue: prod['quantity'].toString(),
-                                  keyboardType: TextInputType.number,
-                                  onChanged: (val) => prod['quantity'] = int.tryParse(val) ?? 1,
-                                  decoration: const InputDecoration(hintText: 'Qty', contentPadding: EdgeInsets.all(8)))),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                flex: 2,
-                                child: TextFormField(
-                                  initialValue: prod['price'] > 0 ? prod['price'].toString() : '',
-                                  keyboardType: TextInputType.number,
-                                  onChanged: (val) => prod['price'] = double.tryParse(val) ?? 0.0,
-                                  decoration: const InputDecoration(hintText: 'Price (₹)', contentPadding: EdgeInsets.all(8)))),
-                              IconButton(
-                                icon: const Icon(Icons.delete_outline, color: AppColors.error),
-                                onPressed: () => _removeProduct(idx))
-                            ])));
-                    }),
-                  const SizedBox(height: 48),
+                  const SizedBox(height: spaceLg),
 
                   SizedBox(
                     width: double.infinity,
@@ -536,8 +898,8 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14))),
                       onPressed: authState.isLoading ? null : _save,
-                      child: const Text('Save Receipt', style: TextStyle(fontWeight: FontWeight.bold)))),
-                  const SizedBox(height: 24),
+                      child: Text('Save Receipt', style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Colors.white)))),
+                  const SizedBox(height: spaceLg),
                 ]))),
 
           if (authState.isLoading)

@@ -10,6 +10,7 @@ import 'package:camera/camera.dart';
 import 'receipt_controller.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../../theme/app_colors.dart';
+import '../../../core/constants/spacing.dart';
 
 class ScanReceiptScreen extends ConsumerStatefulWidget {
   const ScanReceiptScreen({super.key});
@@ -200,10 +201,10 @@ class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen> {
           if (_capturedPages.isNotEmpty)
             Positioned(
               bottom: bottomPadding + 130,
-              left: 24,
-              right: 24,
+              left: spaceLg,
+              right: spaceLg,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                padding: const EdgeInsets.symmetric(horizontal: spaceMd, vertical: spaceSm),
                 decoration: BoxDecoration(
                   color: const Color(0xFF1B1B18).withValues(alpha: 0.9),
                   borderRadius: BorderRadius.circular(16),
@@ -217,7 +218,7 @@ class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen> {
                         width: 44,
                         height: 44,
                         fit: BoxFit.cover)),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: spaceSm),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -233,13 +234,13 @@ class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen> {
                     GestureDetector(
                       onTap: _finishAndGoToPreview,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        padding: const EdgeInsets.symmetric(horizontal: spaceMd, vertical: spaceSm),
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(10)),
-                        child: const Text(
+                        child: Text(
                           'Review →',
-                          style: TextStyle(fontFamily: 'Roboto', color: Colors.black,  fontWeight: FontWeight.w800)))),
+                          style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Colors.black, fontWeight: FontWeight.w800)))),
                   ]))),
 
           // ── Bottom Action Control Deck ──
@@ -250,8 +251,8 @@ class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen> {
             child: Container(
               color: const Color(0xFF1A1A1A),
               padding: EdgeInsets.only(
-                left: 40, right: 40, top: 24,
-                bottom: bottomPadding + 24),
+                left: spaceXl, right: spaceXl, top: spaceLg,
+                bottom: bottomPadding + spaceLg),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.center,
@@ -283,24 +284,192 @@ class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen> {
 
           // Processing Pipeline Overlay
           if (_isProcessing)
-            Container(
-              color: Colors.black54,
-              alignment: Alignment.center,
-              child: Container(
-                padding: const EdgeInsets.all(28),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20)),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const CircularProgressIndicator(color: AppColors.primary, strokeWidth: 3),
-                    const SizedBox(height: 18),
-                    Text(
-                      'Analyzing Layout…',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimaryLight)),
-                  ]))),
+            _ProcessingOverlay(
+              isFirebaseAvailable: ref.watch(firebaseAvailableProvider),
+            ),
         ]));
+  }
+}
+
+class _ProcessingOverlay extends StatefulWidget {
+  final bool isFirebaseAvailable;
+  const _ProcessingOverlay({required this.isFirebaseAvailable});
+
+  @override
+  State<_ProcessingOverlay> createState() => _ProcessingOverlayState();
+}
+
+class _ProcessingOverlayState extends State<_ProcessingOverlay> with SingleTickerProviderStateMixin {
+  late AnimationController _pulseController;
+  late Timer _fallbackTimer;
+  bool _showFallbackMessage = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    )..repeat(reverse: true);
+
+    _fallbackTimer = Timer(const Duration(seconds: 8), () {
+      if (mounted) {
+        setState(() {
+          _showFallbackMessage = true;
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    _fallbackTimer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer(
+      builder: (context, ref, _) {
+        final stage = ref.watch(receiptScanStageProvider);
+        
+        // Define stage text and progress
+        String message = "Analyzing Layout…";
+        double progress = 0.1;
+        
+        // Total stages: 2 (if local only) or 3 (if Gemini AI is available)
+        final int totalStages = widget.isFirebaseAvailable ? 3 : 2;
+        int currentStageNum = 1;
+
+        switch (stage) {
+          case ReceiptScanStage.readingText:
+            message = "Reading receipt...";
+            currentStageNum = 1;
+            progress = 1.0 / totalStages;
+            break;
+          case ReceiptScanStage.enhancingWithAi:
+            message = "Enhancing with AI...";
+            currentStageNum = 2;
+            progress = 2.0 / totalStages;
+            break;
+          case ReceiptScanStage.organizingDetails:
+            message = "Organizing details...";
+            currentStageNum = widget.isFirebaseAvailable ? 3 : 2;
+            progress = 1.0; // 100%
+            break;
+          default:
+            message = "Reading receipt...";
+            currentStageNum = 1;
+            progress = 0.1;
+        }
+
+        return Container(
+          color: Colors.black.withValues(alpha: 0.75),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: spaceLg),
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 320),
+            padding: const EdgeInsets.all(spaceLg),
+            decoration: BoxDecoration(
+              color: Theme.of(context).brightness == Brightness.dark 
+                  ? AppColors.surfaceDark 
+                  : Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: Theme.of(context).brightness == Brightness.dark 
+                    ? AppColors.outlineDark 
+                    : AppColors.outlineLight,
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Soft pulsing neonCyan document icon
+                AnimatedBuilder(
+                  animation: _pulseController,
+                  builder: (context, child) {
+                    return Container(
+                      padding: const EdgeInsets.all(spaceMd),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AppColors.neonCyan.withValues(alpha: 0.1 + (_pulseController.value * 0.15)),
+                      ),
+                      child: Icon(
+                        Icons.receipt_long_rounded,
+                        color: AppColors.neonCyan,
+                        size: 40 + (_pulseController.value * 4),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: spaceLg),
+                
+                // Stage Text
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: spaceSm),
+                
+                // Stage indicator index (e.g. Stage 1 of 3)
+                Text(
+                  "Stage $currentStageNum of $totalStages",
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: AppColors.textSecondaryLight,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: spaceMd),
+
+                // Determinate progress bar
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: SizedBox(
+                    height: 4,
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      backgroundColor: AppColors.softLightFill,
+                      valueColor: const AlwaysStoppedAnimation<Color>(AppColors.neonCyan),
+                    ),
+                  ),
+                ),
+                
+                // Timeout Fallback Alert
+                if (_showFallbackMessage) ...[
+                  const SizedBox(height: spaceMd),
+                  AnimatedOpacity(
+                    opacity: 1.0,
+                    duration: const Duration(milliseconds: 300),
+                    child: Container(
+                      padding: const EdgeInsets.all(spaceSm),
+                      decoration: BoxDecoration(
+                        color: AppColors.warning.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: AppColors.warning.withValues(alpha: 0.2),
+                        ),
+                      ),
+                      child: Text(
+                        "Still working — this can take a few extra seconds for tricky receipts",
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: AppColors.warning,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 }
 
@@ -315,7 +484,7 @@ class _ControlBtn extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, color: Colors.white70, size: 26),
-        const SizedBox(height: 6),
+        const SizedBox(height: spaceXs),
         Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white70, fontWeight: FontWeight.w500)),
       ]);
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../theme/app_colors.dart';
 import '../../../core/constants/dimensions.dart';
+import '../../../core/constants/spacing.dart';
 
 /// 3-page onboarding carousel that matches the design guidelines.
 class SplashScreen extends StatefulWidget {
@@ -77,21 +78,16 @@ class _SplashScreenState extends State<SplashScreen> {
               width: 120,
               height: 120,
               fit: BoxFit.contain),
-            const SizedBox(height: AppDimensions.s24),
+            const SizedBox(height: spaceLg),
             Text(
-              'Kepto',
+              'Slipo',
               style: textTheme.displayLarge?.copyWith(
-                color: Colors.black,
-                decoration: TextDecoration.lineThrough,
-                decorationColor: Colors.black,
-                decorationThickness: 2)),
-            const SizedBox(height: AppDimensions.s8),
+                color: Colors.black)),
+            const SizedBox(height: spaceSm),
             Text(
               'Never lose a receipt again',
               style: textTheme.bodyLarge?.copyWith(
-                color: Colors.grey,
-                decoration: TextDecoration.lineThrough,
-                decorationColor: Colors.grey)),
+                color: Colors.grey)),
           ])));
   }
 }
@@ -117,31 +113,31 @@ class _Slide1 extends StatelessWidget {
         Expanded(
           flex: 48,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppDimensions.s28),
+            padding: const EdgeInsets.symmetric(horizontal: spaceLg),
             child: Column(
               children: [
-                const SizedBox(height: AppDimensions.s32),
+                const SizedBox(height: spaceXl),
                 Text(
                   'Track Every Purchase',
-                  style: textTheme.headlineLarge?.copyWith(
+                  style: textTheme.headlineMedium?.copyWith(
                     color: AppColors.textPrimaryLight,
                     letterSpacing: -0.3),
                   textAlign: TextAlign.center),
-                const SizedBox(height: AppDimensions.s12),
+                const SizedBox(height: spaceSm),
                 Text(
                   'Scan, store, and organize all your\nreceipts in one secure vault.',
                   style: textTheme.bodyLarge?.copyWith(
                     color: AppColors.textSecondaryLight,
                     height: 1.5),
                   textAlign: TextAlign.center),
-                const SizedBox(height: AppDimensions.s24),
+                const SizedBox(height: spaceLg),
                 const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     _Dot(active: true),
-                    SizedBox(width: AppDimensions.s6),
+                    SizedBox(width: 6),
                     _Dot(active: false),
-                    SizedBox(width: AppDimensions.s6),
+                    SizedBox(width: 6),
                     _Dot(active: false),
                   ]),
                 const Spacer(),
@@ -159,14 +155,14 @@ class _Slide1 extends StatelessWidget {
                     child: Text(
                       'Get Started',
                       style: textTheme.labelLarge?.copyWith(color: Colors.white)))),
-                const SizedBox(height: AppDimensions.s12),
+                const SizedBox(height: spaceSm),
                 TextButton(
                   onPressed: onSkip,
                   child: Text(
                     'Skip',
                     style: textTheme.labelLarge?.copyWith(
                       color: AppColors.textSecondaryLight))),
-                const SizedBox(height: AppDimensions.s20),
+                const SizedBox(height: spaceMd),
               ]))),
       ]);
   }
@@ -199,13 +195,13 @@ class _Slide2 extends StatelessWidget {
                       color: Colors.white.withValues(alpha: 0.15),
                       shape: BoxShape.circle),
                     child: const Icon(Icons.verified_user_rounded, color: Colors.white, size: 64)),
-                  const SizedBox(height: AppDimensions.s20),
+                  const SizedBox(height: spaceMd),
                   const _WarrantyMockCard(
                     icon: Icons.phone_iphone_rounded,
                     label: 'iPhone 15 Pro',
                     days: '186 days left',
                     isGreen: true),
-                  const SizedBox(height: AppDimensions.s8),
+                  const SizedBox(height: spaceSm),
                   const _WarrantyMockCard(
                     icon: Icons.laptop_mac_rounded,
                     label: 'MacBook Air M2',
@@ -215,31 +211,31 @@ class _Slide2 extends StatelessWidget {
         Expanded(
           flex: 48,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppDimensions.s28),
+            padding: const EdgeInsets.symmetric(horizontal: spaceLg),
             child: Column(
               children: [
-                const SizedBox(height: AppDimensions.s32),
+                const SizedBox(height: spaceXl),
                 Text(
                   'Never Lose a Warranty',
-                  style: textTheme.headlineLarge?.copyWith(
+                  style: textTheme.headlineMedium?.copyWith(
                     color: AppColors.textPrimaryLight,
                     letterSpacing: -0.3),
                   textAlign: TextAlign.center),
-                const SizedBox(height: AppDimensions.s12),
+                const SizedBox(height: spaceSm),
                 Text(
                   'Get smart alerts before your warranties\nexpire so you\'re always protected.',
                   style: textTheme.bodyLarge?.copyWith(
                     color: AppColors.textSecondaryLight,
                     height: 1.5),
                   textAlign: TextAlign.center),
-                const SizedBox(height: AppDimensions.s24),
+                const SizedBox(height: spaceLg),
                 const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     _Dot(active: false),
-                    SizedBox(width: AppDimensions.s6),
+                    SizedBox(width: 6),
                     _Dot(active: true),
-                    SizedBox(width: AppDimensions.s6),
+                    SizedBox(width: 6),
                     _Dot(active: false),
                   ]),
                 const Spacer(),
@@ -256,13 +252,13 @@ class _Slide2 extends StatelessWidget {
                     child: Text(
                       'Continue',
                       style: textTheme.labelLarge?.copyWith(color: Colors.white)))),
-                const SizedBox(height: AppDimensions.s12),
+                const SizedBox(height: spaceSm),
                 TextButton(
                   onPressed: onSkip,
                   child: Text(
                     'Skip',
                     style: textTheme.labelLarge?.copyWith(color: AppColors.textSecondaryLight))),
-                const SizedBox(height: AppDimensions.s20),
+                const SizedBox(height: spaceMd),
               ]))),
       ]);
   }
@@ -286,7 +282,7 @@ class _Slide3 extends StatelessWidget {
             color: AppColors.bgDark,
             child: Center(
               child: Container(
-                margin: const EdgeInsets.all(AppDimensions.s24),
+                margin: const EdgeInsets.all(spaceLg),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(AppDimensions.r24),
                   boxShadow: [
@@ -298,17 +294,17 @@ class _Slide3 extends StatelessWidget {
         Expanded(
           flex: 48,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppDimensions.s28),
+            padding: const EdgeInsets.symmetric(horizontal: spaceLg),
             child: Column(
               children: [
-                const SizedBox(height: AppDimensions.s32),
+                const SizedBox(height: spaceXl),
                 Text(
                   "Let's add your first receipt",
-                  style: textTheme.headlineLarge?.copyWith(
+                  style: textTheme.headlineMedium?.copyWith(
                     color: AppColors.textPrimaryLight,
                     letterSpacing: -0.3),
                   textAlign: TextAlign.center),
-                const SizedBox(height: AppDimensions.s12),
+                const SizedBox(height: spaceSm),
                 Text(
                   'Tap the + button anytime to scan,\nupload, or manually add a receipt.',
                   style: textTheme.bodyLarge?.copyWith(
@@ -329,13 +325,13 @@ class _Slide3 extends StatelessWidget {
                     child: Text(
                       'Add My First Receipt',
                       style: textTheme.labelLarge?.copyWith(color: Colors.white)))),
-                const SizedBox(height: AppDimensions.s12),
+                const SizedBox(height: spaceSm),
                 TextButton(
                   onPressed: onLater,
                   child: Text(
                     "I'll do it later",
                     style: textTheme.labelLarge?.copyWith(color: AppColors.textSecondaryLight))),
-                const SizedBox(height: AppDimensions.s20),
+                const SizedBox(height: spaceMd),
               ]))),
       ]);
   }
@@ -469,7 +465,7 @@ class _WarrantyMockCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 32),
+      margin: const EdgeInsets.symmetric(horizontal: spaceXl),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.12),
@@ -481,13 +477,13 @@ class _WarrantyMockCard extends StatelessWidget {
           Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w600)),
           const Spacer(),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            padding: const EdgeInsets.symmetric(horizontal: spaceSm, vertical: 3),
             decoration: BoxDecoration(
               color: isGreen ? AppColors.warrantyGreenBg : AppColors.warrantyAmberBg,
               borderRadius: BorderRadius.circular(6)),
             child: Text(
               days,
-              style: TextStyle(fontWeight: FontWeight.w700,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700,
                 color: isGreen ? AppColors.warrantyGreenFg : AppColors.warrantyAmberFg))),
         ]));
   }

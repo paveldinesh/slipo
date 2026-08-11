@@ -8,6 +8,7 @@ import '../data/receipt_repository.dart';
 import '../domain/receipt_model.dart';
 import '../../home/presentation/dashboard_controller.dart';
 import '../../../theme/app_colors.dart';
+import '../../../core/constants/spacing.dart';
 
 
 class ReceiptDetailsScreen extends ConsumerStatefulWidget {
@@ -46,8 +47,8 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
           leading: IconButton(
             icon: Icon(Icons.arrow_back_ios_new_rounded, color: textPrimary, size: 20),
             onPressed: () => context.pop()),
-          title: Text('Receipt Details', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, color: textPrimary))),
-        body: Center(child: Text('Receipt not found', style: TextStyle(color: textSec))));
+          title: Text('Receipt Details', style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: textPrimary))),
+        body: Center(child: Text('Receipt not found', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: textSec))));
     }
 
     // After null guard, receipt is promoted to non-nullable ReceiptModel
@@ -74,17 +75,17 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
         builder: (ctx) => AlertDialog(
           backgroundColor: cardBg,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Text('Delete Receipt', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: textPrimary)),
+          title: Text('Delete Receipt', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: textPrimary)),
           content: Text('Are you sure you want to permanently delete this receipt?',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: textSec)),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: Text('Cancel', style: TextStyle(fontFamily: 'Roboto', color: textSec, fontWeight: FontWeight.w600))),
+              child: Text('Cancel', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: textSec, fontWeight: FontWeight.w600))),
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: AppColors.error, foregroundColor: Colors.white, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Delete', style: TextStyle(fontFamily: 'Roboto', fontWeight: FontWeight.w700))),
+              child: Text('Delete', style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Colors.white))),
           ]));
       if (confirm == true && context.mounted) {
         await ref.read(receiptRepositoryProvider).deleteReceipt(receiptId);
@@ -102,7 +103,7 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
           icon: Icon(Icons.arrow_back_ios_new_rounded, color: textPrimary, size: 20),
           onPressed: () => context.pop()),
         title: Text('Receipt Details',
-            style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, color: textPrimary))),
+            style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: textPrimary))),
       // ── Pinned bottom action row ──────────────────────────────────────────
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
@@ -112,10 +113,10 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
             BoxShadow(color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.07), blurRadius: 16, offset: const Offset(0, -4)),
           ]),
         padding: EdgeInsets.only(
-          left: 8,
-          right: 8,
-          top: 12,
-          bottom: MediaQuery.of(context).padding.bottom + 12),
+          left: spaceSm,
+          right: spaceSm,
+          top: spaceSm,
+          bottom: MediaQuery.of(context).padding.bottom + spaceSm),
         child: Row(
           children: [
             // Share as PDF
@@ -168,14 +169,14 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                 })),
           ])),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        padding: const EdgeInsets.fromLTRB(spaceLg, spaceSm, spaceLg, spaceLg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // ── Header card ─────────────────────────────────────────────────
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(22),
+              padding: const EdgeInsets.all(spaceMd),
               decoration: BoxDecoration(
                 color: cardBg,
                 borderRadius: BorderRadius.circular(20),
@@ -193,19 +194,18 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                           children: [
                             Text(
                               displayMerchant,
-                              style: TextStyle(
-                                fontFamily: 'Roboto',
+                              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                                 fontWeight: FontWeight.w700,
                                 color: textPrimary,
                                 letterSpacing: -0.2)),
                             if (displayItem != null) ...[
-                              const SizedBox(height: 4),
+                              const SizedBox(height: spaceXs),
                               Text(
                                 displayItem,
                                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: textSec)),
                             ],
                           ])),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: spaceSm),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(
@@ -213,27 +213,24 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                           borderRadius: BorderRadius.circular(8)),
                         child: Text(
                           receipt.category.toUpperCase(),
-                          style: const TextStyle(
-                            fontFamily: 'Roboto',
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
                             color: AppColors.primary,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.5))),
                     ]),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: spaceMd),
 
                   // ── Amount ─────────────────────────────────────────────────
                   Text(
                     rupeeFormat.format(receipt.totalAmount),
-                    style: const TextStyle(
-                      fontFamily: 'Roboto',
-                      fontWeight: FontWeight.w800,
+                    style: Theme.of(context).textTheme.displayLarge?.copyWith(
                       color: AppColors.primary,
                       letterSpacing: -0.5)),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: spaceMd),
 
                   // ── Meta row ───────────────────────────────────────────────
                   Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(spaceMd),
                     decoration: BoxDecoration(
                       color: isDark ? AppColors.surfaceVariantDark : AppColors.surfaceVariantLight,
                       borderRadius: BorderRadius.circular(14)),
@@ -246,11 +243,11 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                         Expanded(child: _MetaItem(label: 'Payment', value: receipt.paymentMethod, textPrimary: textPrimary, textSec: textSec)),
                       ])),
                 ])),
-            const SizedBox(height: 16),
+            const SizedBox(height: spaceMd),
 
             // ── Items ────────────────────────────────────────────────────────
             Container(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(spaceMd),
               decoration: BoxDecoration(
                 color: cardBg,
                 borderRadius: BorderRadius.circular(20),
@@ -258,21 +255,21 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Items', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: textPrimary)),
-                  const SizedBox(height: 14),
+                  Text('Items', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: textPrimary)),
+                  const SizedBox(height: spaceSm),
                   // Column headers
                   Row(
                     children: [
-                      Expanded(child: Text('ITEM', style: TextStyle(fontFamily: 'Roboto', fontWeight: FontWeight.w700, color: textSec, letterSpacing: 0.5))),
-                      Text('TOTAL', style: TextStyle(fontFamily: 'Roboto', fontWeight: FontWeight.w700, color: textSec, letterSpacing: 0.5)),
+                      Expanded(child: Text('ITEM', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec, letterSpacing: 0.5))),
+                      Text('TOTAL', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec, letterSpacing: 0.5)),
                     ]),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: spaceSm),
                   Divider(color: outline, thickness: 1, height: 1),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: spaceSm),
 
                   // Items
                   ...receipt.products.map((item) => Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.only(bottom: spaceSm),
                     child: Row(
                       children: [
                         Expanded(
@@ -288,28 +285,28 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                       ]))),
 
                   Divider(color: outline, thickness: 1, height: 1),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: spaceSm),
 
                   // Subtotal / Tax / Total
                   _InvoiceRow(label: 'Subtotal', value: rupeeFormat.format(receipt.subtotal), textPrimary: textPrimary, textSec: textSec),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: spaceSm),
                   _InvoiceRow(label: 'Tax', value: rupeeFormat.format(receipt.tax), textPrimary: textPrimary, textSec: textSec),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: spaceSm),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Total', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: textPrimary)),
+                      Text('Total', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: textPrimary)),
                       Text(
                         rupeeFormat.format(receipt.totalAmount),
-                        style: const TextStyle(fontFamily: 'Roboto', fontWeight: FontWeight.w800, color: AppColors.primary)),
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: AppColors.primary)),
                     ]),
                 ])),
-            const SizedBox(height: 16),
+            const SizedBox(height: spaceMd),
 
             // ── Warranty card ────────────────────────────────────────────────
             if (receipt.warrantyMonths != null && receipt.warrantyMonths! > 0) ...[
               Container(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(spaceMd),
                 decoration: BoxDecoration(
                   // High-contrast opaque fills — no more translucent blending into page bg
                   color: isExpired
@@ -337,37 +334,35 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                         isExpired ? Icons.cancel_outlined : Icons.verified_user_rounded,
                         color: isExpired ? AppColors.error : AppColors.primary,
                         size: 24)),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: spaceMd),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             isExpired ? 'Warranty Expired' : 'Active Warranty',
-                            style: TextStyle(
-                              fontFamily: 'Roboto',
+                            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                               fontWeight: FontWeight.w700,
                               color: isExpired ? AppColors.error : AppColors.primary)),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: spaceXs),
                           Text(
                             isExpired
                                 ? 'Cover expired on ${DateFormat('d MMM yyyy').format(expiryDate!)}'
                                 : 'Expires ${DateFormat('d MMM yyyy').format(expiryDate!)} • $daysRemaining days left',
-                            style: TextStyle(
-                              fontFamily: 'Roboto',
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: isExpired
                                   ? AppColors.error
                                   : AppColors.primary,
                               fontWeight: FontWeight.w500)),
                         ])),
                   ])),
-              const SizedBox(height: 16),
+              const SizedBox(height: spaceMd),
             ],
 
             // ── Receipt image ────────────────────────────────────────────────
             if (receipt.imageUrl != null) ...[
               Container(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(spaceMd),
                 decoration: BoxDecoration(
                   color: cardBg,
                   borderRadius: BorderRadius.circular(20),
@@ -375,8 +370,8 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Receipt Image', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: textPrimary)),
-                    const SizedBox(height: 14),
+                    Text('Receipt Image', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: textPrimary)),
+                    const SizedBox(height: spaceSm),
                     GestureDetector(
                       onTap: () {
                         final url = receipt.imageUrl!;
@@ -433,8 +428,8 @@ class _MetaItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Text(label.toUpperCase(), style: TextStyle(fontFamily: 'Roboto', fontWeight: FontWeight.w700, color: textSec, letterSpacing: 0.4)),
-        const SizedBox(height: 5),
+        Text(label.toUpperCase(), style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700, color: textSec, letterSpacing: 0.4)),
+        const SizedBox(height: spaceXs),
         Text(value, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700, color: textPrimary), textAlign: TextAlign.center),
       ]);
   }
@@ -473,12 +468,12 @@ class _ActionButton extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        padding: const EdgeInsets.symmetric(vertical: spaceSm, horizontal: spaceXs),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, color: color, size: 24),
-            const SizedBox(height: 5),
+            const SizedBox(height: spaceXs),
             Text(
               label,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w600, color: color),

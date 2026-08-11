@@ -88,9 +88,14 @@ Target JSON Schema:
   "paymentMethod": "Credit Card|UPI|Cash",
   "invoiceNumber": "string",
   "warrantyMonths": 12,
-  "products": [{"name": "string", "quantity": 1, "price": 0.0}]
+  "products": [{"name": "string", "quantity": 1, "price": 0.0}],
+  "line_items": [{"name": "string", "quantity": 1, "rate": 0.0, "amount": 0.0}]
 }
 
+Instructions:
+1. Distinguish receipt metadata labels (e.g. Table No, Bill No, Guest, Billed By, Server, Order No, Token No) from the actual merchant name and line items. The merchant is the store or restaurant name, not metadata labels or values.
+2. For line_items: extract only the actual products/services purchased with their respective quantity, rate, and amount. Never fabricate or include metadata rows. If no individual items are detected, return an empty array.
+3. For invoiceNumber: Extract the exact invoice or bill number from the text. Never fabricate, guess, or prefix with "INV-" if it is not present in the source text. If no invoice number is found, return null.
 ''';
 
       final List<Map<String, dynamic>> contents = [];
@@ -127,7 +132,7 @@ Target JSON Schema:
         'contents': contents,
         'generationConfig': {
           'temperature': 0.1,
-          'maxOutputTokens': 500, // Token Cap: Max 500 tokens output to prevent token drain
+          'maxOutputTokens': 700, // Token Cap: 700 tokens to accommodate line_items arrays
           'responseMimeType': 'application/json',
         }
       });
@@ -157,6 +162,59 @@ Target JSON Schema:
                 .trim();
 
             final Map<String, dynamic> parsedMap = jsonDecode(rawJsonText) as Map<String, dynamic>;
+            
+            // 1. Merchant name safety verification
+            String? merchant = parsedMap['merchant'] as String?;
+            if (merchant != null) {
+              final mLower = merchant.toLowerCase();
+              final invalidMerchantLabels = [
+                'table no', 'bill no', 'guest', 'billed by', 
+                'order no', 'token no', 'covers', 'server', 'receipt'
+              ];
+              for (final label in invalidMerchantLabels) {
+                if (mLower.contains(label)) {
+                  merchant = null;
+                  break;
+                }
+              }
+              parsedMap['merchant'] = merchant ?? '';
+            }
+
+            // 2. Invoice number verbatim check
+            String? inv = parsedMap['invoiceNumber'] as String?;
+            if (inv != null && inv.isNotEmpty) {
+              // Discard if not verbatim in raw OCR text
+              if (!ocrText.contains(inv)) {
+                parsedMap['invoiceNumber'] = null;
+              }
+            }
+
+            // 3. Line items metadata check & cleaning
+            final items = parsedMap['line_items'] as List<dynamic>?;
+            if (items != null) {
+              final cleanedItems = <dynamic>[];
+              final invalidItemLabels = [
+                'table no', 'bill no', 'guest', 'billed by',
+                'order no', 'token no', 'covers', 'server', 'total', 'subtotal', 'tax'
+              ];
+              for (final item in items) {
+                if (item is Map) {
+                  final name = (item['name'] as String? ?? '').toLowerCase();
+                  bool isMetadata = false;
+                  for (final label in invalidItemLabels) {
+                    if (name.contains(label)) {
+                      isMetadata = true;
+                      break;
+                    }
+                  }
+                  if (!isMetadata) {
+                    cleanedItems.add(item);
+                  }
+                }
+              }
+              parsedMap['line_items'] = cleanedItems;
+            }
+
             debugPrint('Gemini parsed receipt successfully: ${parsedMap['merchant']}');
             return parsedMap;
           }

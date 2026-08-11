@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'search_controller.dart';
 import '../../../theme/app_colors.dart';
+import '../../../core/constants/spacing.dart';
 
 
 class SearchScreen extends ConsumerStatefulWidget {
@@ -15,6 +16,20 @@ class SearchScreen extends ConsumerStatefulWidget {
 
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _textCtrl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(searchQueryProvider.notifier).state = '';
+        ref.read(searchFilterProvider.notifier).state = 'All';
+      }
+    });
+    _textCtrl.addListener(() {
+      if (mounted) setState(() {});
+    });
+  }
 
   @override
   void dispose() {
@@ -42,16 +57,51 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SizedBox(height: 20),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(spaceLg, spaceMd, spaceLg, spaceSm),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Search',
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: textPrimary,
+                      fontSize: 24,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Search and filter your receipts',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: textSec),
+                  ),
+                ],
+              ),
+            ),
 
             // ── Search bar ─────────────────────────────────────────────────
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.symmetric(horizontal: spaceLg),
               child: Container(
+                clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   color: inputBg,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: isDark ? AppColors.outlineDark : AppColors.outlineLight)),
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    if (isDark)
+                      BoxShadow(
+                        color: Colors.white.withValues(alpha: 0.03),
+                        blurRadius: 20,
+                        offset: const Offset(0, 4),
+                      )
+                    else
+                      BoxShadow(
+                        color: AppColors.obsidianBlack.withValues(alpha: 0.07),
+                        blurRadius: 18,
+                        offset: const Offset(0, 6),
+                      ),
+                  ],
+                ),
                 child: TextField(
                   controller: _textCtrl,
                   onChanged: (v) => ref.read(searchQueryProvider.notifier).state = v,
@@ -59,7 +109,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   decoration: InputDecoration(
                     hintText: 'Search merchant, category, amount…',
                     hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(color: textSec),
-                    prefixIcon: Icon(Icons.search_rounded, color: textSec, size: 22),
+                    prefixIcon: Icon(
+                      Icons.search_rounded,
+                      color: isDark ? AppColors.neonCyan : AppColors.obsidianBlack,
+                      size: 22,
+                    ),
                     suffixIcon: _textCtrl.text.isNotEmpty
                         ? IconButton(
                             icon: Icon(Icons.clear_rounded, color: textSec, size: 20),
@@ -72,43 +126,50 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(vertical: 14))))),
-            const SizedBox(height: 12),
+            const SizedBox(height: spaceSm),
 
             // ── Filter chips ───────────────────────────────────────────────
             SizedBox(
               height: 36,
               child: ListView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(horizontal: spaceLg),
                 children: ['All', 'Warranty', 'Electronics', 'Food', 'Fashion', 'Grocery', 'Travel'].map((f) {
                   final sel = filter == f;
                   return Padding(
-                    padding: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsets.only(right: spaceSm),
                     child: GestureDetector(
                       onTap: () => ref.read(searchFilterProvider.notifier).state = f,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                         decoration: BoxDecoration(
-                          color: sel ? AppColors.primary : (isDark ? AppColors.surfaceVariantDark : Colors.white),
+                          color: sel
+                              ? (isDark ? AppColors.neonCyan : AppColors.obsidianBlack)
+                              : (isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill),
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: sel ? Colors.transparent : (isDark ? AppColors.outlineDark : AppColors.outlineLight))),
+                        ),
                         child: Text(
                           f,
-                          style: TextStyle(
-                            fontFamily: 'Roboto',
-                            fontWeight: FontWeight.w600,
-                            color: sel ? Colors.white : textSec)))));
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: sel
+                                ? (isDark ? Colors.black : Colors.white)
+                                : textSec,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
                 }).toList())),
-            const SizedBox(height: 16),
+            const SizedBox(height: spaceMd),
 
             // ── Result count ───────────────────────────────────────────────
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.symmetric(horizontal: spaceLg),
               child: Text(
                 '${results.length} results',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(color: textSec, fontWeight: FontWeight.w500))),
-            const SizedBox(height: 10),
+            const SizedBox(height: spaceSm),
 
             // ── Result list ────────────────────────────────────────────────
             Expanded(
@@ -117,15 +178,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(Icons.search_off_rounded, size: 52, color: textSec.withValues(alpha: 0.3)),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: spaceMd),
                         Text('No receipts found', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: textSec)),
-                        const SizedBox(height: 6),
-                        Text('Try a different search term', style: TextStyle(fontFamily: 'Roboto', color: textSec.withValues(alpha: 0.6))),
+                        const SizedBox(height: spaceXs),
+                        Text('Try a different search term', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: textSec.withValues(alpha: 0.6))),
                       ])
                   : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 80),
+                      padding: const EdgeInsets.fromLTRB(spaceLg, 0, spaceLg, 80),
                       itemCount: results.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      separatorBuilder: (_, __) => const SizedBox(height: spaceSm),
                       itemBuilder: (context, index) {
                         final r = results[index];
                         final parts = r.merchant.split(' | ');
@@ -147,59 +208,92 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         return GestureDetector(
                           onTap: () => context.push('/receipt/${r.id}'),
                           child: Container(
-                            padding: const EdgeInsets.all(14),
+                            padding: const EdgeInsets.all(spaceMd),
                             decoration: BoxDecoration(
                               color: cardBg,
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: isDark ? AppColors.outlineDark : AppColors.outlineLight)),
+                              boxShadow: [
+                                if (isDark)
+                                  BoxShadow(
+                                    color: Colors.white.withValues(alpha: 0.03),
+                                    blurRadius: 20,
+                                    offset: const Offset(0, 4),
+                                  )
+                                else
+                                  BoxShadow(
+                                    color: AppColors.obsidianBlack.withValues(alpha: 0.07),
+                                    blurRadius: 18,
+                                    offset: const Offset(0, 6),
+                                  ),
+                              ],
+                            ),
                             child: Row(
                               children: [
                                 Container(
-                                  width: 46,
-                                  height: 46,
+                                  width: 44,
+                                  height: 44,
                                   decoration: BoxDecoration(
-                                    color: catColors.$3,
-                                    borderRadius: BorderRadius.circular(12)),
-                                  child: Icon(_categoryIcon(r.category), color: catColors.$2, size: 22)),
-                                const SizedBox(width: 14),
+                                    color: Colors.white,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: AppColors.outlineLight),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(alpha: 0.05),
+                                        blurRadius: 4,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    storeName.isNotEmpty ? storeName.substring(0, 1).toUpperCase() : '?',
+                                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                      color: AppColors.obsidianBlack,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: spaceMd),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        storeName,
-                                        style: TextStyle(fontFamily: 'Roboto', fontWeight: FontWeight.w700, color: textPrimary),
+                                        storeName.length > 14 ? '${storeName.substring(0, 14)}...' : storeName,
+                                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500, color: textPrimary),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis),
-                                      const SizedBox(height: 4),
+                                      const SizedBox(height: spaceXs),
                                       Row(
                                         children: [
                                           Text(
                                             DateFormat('d MMM yyyy').format(r.purchaseDate),
                                             style: Theme.of(context).textTheme.bodySmall?.copyWith(color: textSec)),
-                                          const SizedBox(width: 8),
+                                          const SizedBox(width: spaceSm),
                                           Container(
                                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                             decoration: BoxDecoration(color: catColors.$3, borderRadius: BorderRadius.circular(5)),
                                             child: Text(
                                               r.category.toUpperCase(),
-                                              style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700, color: catColors.$2))),
+                                              style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w500, color: catColors.$2))),
                                         ]),
                                     ])),
                                 Column(
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
                                     Text(
-                                      rupee.format(r.totalAmount),
-                                      style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: textPrimary)),
+                                      '-${rupee.format(r.totalAmount)}',
+                                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold, color: AppColors.error)),
                                     if (warrantyLabel != null) ...[
-                                      const SizedBox(height: 4),
+                                      const SizedBox(height: spaceXs),
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                         decoration: BoxDecoration(color: wBg, borderRadius: BorderRadius.circular(5)),
                                         child: Text(warrantyLabel, style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700, color: wFg))),
                                     ],
                                   ]),
+                                const SizedBox(width: spaceSm),
+                                Icon(Icons.chevron_right_rounded, color: textSec, size: 18),
                               ])));
                       })),
           ])));
@@ -208,17 +302,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
 // ── Category helpers ──────────────────────────────────────────────────────────
 
-IconData _categoryIcon(String cat) {
-  switch (cat.toLowerCase()) {
-    case 'electronics': return Icons.electrical_services_rounded;
-    case 'food': return Icons.restaurant_rounded;
-    case 'fashion': return Icons.shopping_bag_rounded;
-    case 'grocery': return Icons.shopping_cart_rounded;
-    case 'travel': return Icons.flight_takeoff_rounded;
-    case 'health': return Icons.local_hospital_rounded;
-    default: return Icons.receipt_long_rounded;
-  }
-}
+
 
 (Color, Color, Color) _categoryColors(String cat) {
   switch (cat.toLowerCase()) {
