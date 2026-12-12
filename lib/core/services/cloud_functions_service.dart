@@ -29,40 +29,37 @@ class CloudFunctionsService {
     final lines = text.split('\n');
     final lowerText = text.toLowerCase();
     
-    // 1. Better Merchant Guessing (Check top lines first)
-    String merchant = '';
-    if (lines.isNotEmpty) {
-      final firstFewLines = lines.take(3).join(' ').toLowerCase();
-      if (firstFewLines.contains('sakura')) {
-        merchant = 'Sakura Japanese Restaurant';
-      } else if (firstFewLines.contains('croma')) {
-        merchant = 'Croma';
-      } else if (firstFewLines.contains('starbucks')) {
-        merchant = 'Starbucks Coffee';
-      } else if (firstFewLines.contains('zara')) {
-        merchant = 'Zara Fashion';
-      } else if (firstFewLines.contains('grocer') || firstFewLines.contains('zepto')) {
-        merchant = 'Zepto';
-      } else if (firstFewLines.contains('reliance')) {
-        merchant = 'Reliance Digital';
-      } else {
-        merchant = lines.firstWhere((line) => line.trim().isNotEmpty, orElse: () => '').trim();
+    // 1. Generate clean invoice number first (used as default identifier)
+    String invoiceNumber = 'INV-${DateTime.now().millisecondsSinceEpoch.toString().substring(6)}';
+    final invRegex = RegExp(r'(?:bill\s*no|inv|invoice|receipt\s*#?)[:\s]+([a-zA-Z0-9\-]+)', caseSensitive: false);
+    
+    for (final line in lines) {
+      final match = invRegex.firstMatch(line);
+      if (match != null) {
+        final candidate = match.group(1)!.trim();
+        if (candidate.toLowerCase() != 'no' && candidate.length > 2) {
+          invoiceNumber = candidate;
+          break;
+        }
       }
     }
 
-    // 2. Guess Category
+    // Default merchant name is the generated invoice number (user can update anytime)
+    String merchant = invoiceNumber;
+
+    // 2. Extract Category
     String category = 'Other';
-    if (lowerText.contains('restaurant') || lowerText.contains('ramen') || lowerText.contains('food') || lowerText.contains('cafe') || lowerText.contains('starbucks') || lowerText.contains('coffee')) {
+    if (lowerText.contains('restaurant') || lowerText.contains('ramen') || lowerText.contains('food') || lowerText.contains('cafe') || lowerText.contains('starbucks') || lowerText.contains('coffee') || lowerText.contains('dining') || lowerText.contains('pizza') || lowerText.contains('burger') || lowerText.contains('bar') || lowerText.contains('hotel') || lowerText.contains('bakery')) {
       category = 'Food';
-    } else if (lowerText.contains('croma') || lowerText.contains('digital') || lowerText.contains('reliance') || lowerText.contains('electronics')) {
+    } else if (lowerText.contains('croma') || lowerText.contains('digital') || lowerText.contains('reliance') || lowerText.contains('electronics') || lowerText.contains('laptop') || lowerText.contains('mobile') || lowerText.contains('apple') || lowerText.contains('samsung') || lowerText.contains('tv')) {
       category = 'Electronics';
-    } else if (lowerText.contains('zara') || lowerText.contains('fashion')) {
+    } else if (lowerText.contains('zara') || lowerText.contains('fashion') || lowerText.contains('clothing') || lowerText.contains('apparel') || lowerText.contains('shirt') || lowerText.contains('shoes') || lowerText.contains('h&m') || lowerText.contains('wear')) {
       category = 'Fashion';
-    } else if (lowerText.contains('grocery') || lowerText.contains('zepto') || lowerText.contains('bigbasket')) {
+    } else if (lowerText.contains('grocery') || lowerText.contains('zepto') || lowerText.contains('bigbasket') || lowerText.contains('supermarket') || lowerText.contains('mart') || lowerText.contains('store') || lowerText.contains('milk') || lowerText.contains('vegetable') || lowerText.contains('fruits')) {
       category = 'Grocery';
-    } else if (lowerText.contains('uber') || lowerText.contains('travel') || lowerText.contains('flight')) {
+    } else if (lowerText.contains('uber') || lowerText.contains('ola') || lowerText.contains('travel') || lowerText.contains('flight') || lowerText.contains('taxi') || lowerText.contains('fuel') || lowerText.contains('petrol') || lowerText.contains('airline')) {
       category = 'Travel';
-    } else if (lowerText.contains('health') || lowerText.contains('medical') || lowerText.contains('pharmacy')) {
+    } else if (lowerText.contains('health') || lowerText.contains('medical') || lowerText.contains('pharmacy') || lowerText.contains('chemist') || lowerText.contains('hospital') || lowerText.contains('clinic') || lowerText.contains('medicine') || lowerText.contains('doctor')) {
       category = 'Health';
     }
 
@@ -122,22 +119,7 @@ class CloudFunctionsService {
 
     double tax = (totalAmount * 0.05); // 5% generic fallback
 
-    // 4. Clean Invoice Number Extraction
-    String invoiceNumber = 'INV-${DateTime.now().millisecondsSinceEpoch.toString().substring(6)}';
-    final invRegex = RegExp(r'(?:bill\s*no|inv|invoice|receipt\s*#?)[:\s]+([a-zA-Z0-9\-]+)', caseSensitive: false);
-    
-    for (final line in lines) {
-      final match = invRegex.firstMatch(line);
-      if (match != null) {
-        final candidate = match.group(1)!.trim();
-        if (candidate.toLowerCase() != 'no' && candidate.length > 2) {
-          invoiceNumber = candidate;
-          break;
-        }
-      }
-    }
-
-    // 5. Date Parsing
+    // 4. Date Parsing
     String purchaseDate = DateTime.now().toIso8601String();
     final dateRegex = RegExp(r'(\d{2})[-/.](\d{2})[-/.](\d{4})');
     final dateMatch = dateRegex.firstMatch(text);

@@ -9,8 +9,13 @@ import 'package:image/image.dart' as img;
 class OcrService {
   /// Runs Google ML Kit local OCR pipeline after pre-processing low contrast images
   static Future<RecognizedText> recognizeReceiptText(File imageFile) async {
+    File processedFile = imageFile;
     // 1. Image preprocessing (Sharpen / Convert grayscale to improve ML Kit recognition accuracy)
-    final File processedFile = await _preprocessImage(imageFile);
+    try {
+      processedFile = await _preprocessImage(imageFile);
+    } catch (e) {
+      processedFile = imageFile;
+    }
 
     // 2. Instantiate local ML Kit text recognizer
     final textRecognizer = TextRecognizer(script: TextRecognitionScript.latin);
@@ -21,12 +26,20 @@ class OcrService {
       return recognizedText;
     } finally {
       await textRecognizer.close();
+      if (processedFile.path != imageFile.path) {
+        try {
+          if (await processedFile.exists()) {
+            await processedFile.delete();
+          }
+        } catch (_) {}
+      }
     }
   }
 
   static Future<File> _preprocessImage(File originalFile) async {
     try {
       final bytes = await originalFile.readAsBytes();
+      if (bytes.isEmpty) return originalFile;
       final image = img.decodeImage(bytes);
       if (image == null) return originalFile;
 
@@ -35,7 +48,9 @@ class OcrService {
       img.adjustColor(image, contrast: 1.2);
 
       final processedBytes = img.encodeJpg(image, quality: 85);
-      final String tempPath = originalFile.path.replaceAll('.jpg', '_processed.jpg');
+      final String dir = originalFile.parent.path;
+      final String name = originalFile.uri.pathSegments.isNotEmpty ? originalFile.uri.pathSegments.last : 'scan';
+      final String tempPath = '$dir/proc_${DateTime.now().millisecondsSinceEpoch}_$name.jpg';
       final File tempFile = File(tempPath);
       await tempFile.writeAsBytes(processedBytes);
       return tempFile;

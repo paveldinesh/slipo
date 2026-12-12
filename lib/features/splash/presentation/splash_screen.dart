@@ -342,55 +342,31 @@ class _VaultHeroIllustration extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        Container(
-          width: 240,
-          height: 240,
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: spaceLg, vertical: spaceMd),
+        child: Container(
+          constraints: const BoxConstraints(maxHeight: 320, maxWidth: 300),
           decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: AppColors.primary.withValues(alpha: 0.06))),
-        Container(
-          width: 180,
-          height: 180,
-          decoration: BoxDecoration(
-            color: AppColors.bgDark,
             borderRadius: BorderRadius.circular(AppDimensions.r28),
             boxShadow: [
-              BoxShadow(color: AppColors.primary.withValues(alpha: 0.3), blurRadius: 24, offset: const Offset(0, 12)),
-            ]),
+              BoxShadow(
+                color: AppColors.primary.withValues(alpha: 0.2),
+                blurRadius: 30,
+                offset: const Offset(0, 14),
+              ),
+            ],
+          ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(AppDimensions.r28),
             child: Image.asset(
-              'assets/images/logo.png',
-              width: 180,
-              height: 180,
-              fit: BoxFit.cover))),
-        Positioned(
-          right: 20,
-          top: 40,
-          child: Transform.rotate(
-            angle: 0.2,
-            child: Container(
-              width: 52,
-              height: 72,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(AppDimensions.r6),
-                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 8)]),
-              padding: const EdgeInsets.all(6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: List.generate(
-                  7,
-                  (i) => Padding(
-                    padding: const EdgeInsets.only(bottom: 3),
-                    child: Container(
-                      height: 3,
-                      width: i % 3 == 0 ? 28 : 20,
-                      color: const Color(0xFFE0E0E0)))))))),
-      ]);
+              'assets/images/onboarding.jpg',
+              fit: BoxFit.contain,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -419,7 +395,7 @@ class _PhoneMockup extends StatelessWidget {
             child: Column(
               children: [
                 Text(
-                  'Welcome to Kepto!\nLet\'s add your first receipt.',
+                  'Welcome to Slipo!\nLet\'s add your first receipt.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w600, height: 1.4)),
                 const SizedBox(height: 8),

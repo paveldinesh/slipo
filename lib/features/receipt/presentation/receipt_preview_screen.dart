@@ -96,9 +96,17 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
       _hasAppliedParsedData = true;
       _selectedCategory = data['category'] ?? 'Other';
       
-      String merchantVal = data['merchant'] ?? '';
-      if (_selectedCategory.toLowerCase() == 'food' && (merchantVal.isEmpty || merchantVal.toLowerCase() == 'merchant' || merchantVal.toLowerCase() == 'standard' || merchantVal.toLowerCase() == 'unknown')) {
-        merchantVal = 'Restaurant';
+      final invoiceVal = (data['invoiceNumber'] as String?)?.trim() ??
+          'INV-${DateTime.now().millisecondsSinceEpoch.toString().substring(6)}';
+      _invoiceController.text = invoiceVal;
+
+      String merchantVal = (data['merchant'] as String?)?.trim() ?? '';
+      if (merchantVal.isEmpty ||
+          merchantVal.toLowerCase() == 'merchant' ||
+          merchantVal.toLowerCase() == 'standard' ||
+          merchantVal.toLowerCase() == 'unknown') {
+        // Use the generated invoice number instead of requiring place/merchant scan
+        merchantVal = invoiceVal;
       }
       _merchantController.text = merchantVal;
 
@@ -108,7 +116,6 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
       final double taxVal = (data['tax'] as num?)?.toDouble() ?? 0.0;
       _taxController.text = taxVal.toStringAsFixed(2);
 
-      _invoiceController.text = data['invoiceNumber'] ?? '';
       _paymentMethod = data['paymentMethod'] ?? _paymentMethod;
 
       final dateStr = data['purchaseDate'] as String?;
@@ -728,13 +735,13 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                   _buildItemsSection(isDark),
                   const SizedBox(height: spaceMd),
 
-                  // ── Merchant Name ─────────────────────────────────────────
-                  Text('Merchant Name', style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight)),
+                  // ── Receipt Name / Merchant ──────────────────────────────
+                  Text('Receipt Name / Merchant', style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight)),
                   const SizedBox(height: spaceSm),
                   TextFormField(
                     controller: _merchantController,
-                    decoration: const InputDecoration(hintText: 'e.g. Apple Store'),
-                    validator: (val) => val == null || val.isEmpty ? 'Merchant name is required' : null),
+                    decoration: const InputDecoration(hintText: 'e.g. INV-102938 or Store Name'),
+                    validator: (val) => val == null || val.trim().isEmpty ? 'Name or invoice reference is required' : null),
                   const SizedBox(height: spaceMd),
 
                   Row(
